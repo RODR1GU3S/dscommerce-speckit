@@ -1,0 +1,447 @@
+name: I4 diagnostic
+
+on:
+  push:
+    branches:
+      - diagnostic/t066-i4
+
+permissions:
+  contents: read
+
+concurrency:
+  group: i4-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  diagnostic:
+    if: github.ref == 'refs/heads/diagnostic/t066-i4' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.1'
+          package-manager-cache: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: zulu
+          java-version: '21'
+      - name: Run isolated I4 controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          private=$(mktemp -d "$RUNNER_TEMP/i4-private.XXXXXX")
+          public="$RUNNER_TEMP/i4-public"
+          mkdir "$public" "$private/build" "$private/raw"
+          name="i4-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          image="t066/$name"
+          build_rc=125
+          run_rc=125
+          checkout_ok=0
+          base_digest=''
+          stopped=false
+          finish() {
+            local main_rc=$?
+            trap - EXIT
+            set +e
+            docker cp "$name:/work/receipts/." "$private/raw/" >"$private/copy.log" 2>&1
+            python3 -I "$private/collect.py" "$private/raw" "$public" "$GITHUB_SHA" "$GITHUB_RUN_ID" \
+              "$GITHUB_RUN_ATTEMPT" "$build_rc" "$run_rc" "$checkout_ok" "$base_digest" "$stopped" >"$private/collect.log" 2>&1
+            local collect_rc=$?
+            docker rm -f "$name" >"$private/remove.log" 2>&1
+            docker volume rm "$name" >"$private/remove-volume.log" 2>&1
+            if (( collect_rc != 0 )); then
+              printf '%s\n' 'I4 evidence collection failed'
+              exit 70
+            fi
+            printf 'I4 checkout=%s provision=%s candidate=%s\n' "$checkout_ok" "$build_rc" "$run_rc"
+            exit "$main_rc"
+          }
+
+          cat >"$private/collect.py" <<'PY'
+          import hashlib
+          import json
+          import pathlib
+          import re
+          import sys
+
+          raw, public = map(pathlib.Path, sys.argv[1:3])
+          sha, run, attempt, build, candidate, checkout, base, stopped = sys.argv[3:]
+          assert re.fullmatch(r"[0-9a-f]{40}", sha)
+          assert not base or re.fullmatch(r"sha256:[0-9a-f]{64}", base)
+          engines = ("chromium", "firefox", "webkit")
+          operations = ("launch", "new-page", "navigate", "evaluate", "close")
+          contexts = ("root", "api")
+          pairs = tuple(f"{case}-{context}" for case in ("JH01", "JH02", "JH03", "JH05") for context in contexts) + ("JH04-root",)
+          browser_phases = tuple(f"{layer}-{context}" for layer in ("controlled", "real") for context in contexts)
+          phase_names = ("isolation", "npm", "install", "smoke", "jh-prepare", "jh-discovery", "jh-run", "jh-gate") + tuple(
+              phase + suffix for phase in browser_phases for suffix in ("-discovery", "-run", "-audit")
+          )
+
+          def read(name):
+              p = raw / name
+              if p.is_symlink() or not p.is_file() or p.stat().st_size > 2_000_000:
+                  return ""
+              return p.read_text(encoding="utf-8")
+
+          def exit_code(name):
+              s = read(name + ".exit").strip()
+              return int(s) if re.fullmatch(r"[0-9]{1,3}", s) and int(s) <= 255 else None
+
+          def rows(name, keys, states):
+              result = {}
+              for line in read(name).splitlines():
+                  key, sep, state = line.partition("=")
+                  if sep and key in keys and state in states and key not in result:
+                      result[key] = state
+              return result
+
+          status = {
+              "sha": sha, "run": int(run), "attempt": int(attempt), "event": "push",
+              "branch": "diagnostic/t066-i4", "checkout_verified": checkout == "1",
+              "ubuntu_image": base, "playwright": "1.64.1",
+              "provision_exit": int(build), "candidate_exit": int(candidate), "container_stopped": stopped == "true",
+              "phases": {phase: exit_code(phase) for phase in phase_names},
+              "identity": rows("identity", {
+                  "uid", "gid", "groups", "no-new-privileges", "capabilities-removed",
+                  "sudo-absent", "elevation-denied", "management-sockets-absent"
+              }, {"2000", "verified"}),
+              "browser_operations": rows("smoke", {e + "." + o for e in engines for o in operations},
+                                         {"passed", "timeout", "missing-executable", "failed"}),
+              "browser_cases": {phase: rows(phase, set(engines),
+                                {"passed", "failed", "timedOut", "skipped", "interrupted",
+                                 "not-run", "report-missing", "server-timeout", "invalid"})
+                                for phase in browser_phases},
+              "jh_cases": rows("jh", set(pairs),
+                               {"passed", "deadline", "setup", "assertion", "error", "skipped", "not-run", "invalid"}),
+          }
+          report = public / "i4.json"
+          report.write_text(json.dumps(status, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          data = report.read_bytes()
+          (public / "manifest.json").write_text(json.dumps([
+              {"path": report.name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+          ], indent=2) + "\n", encoding="utf-8")
+          PY
+          trap finish EXIT
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          git archive --format=tar "$GITHUB_SHA" >"$private/source.tar"
+          chmod 0444 "$private/source.tar"
+          checkout_ok=1
+
+          # Build context contains only the reviewed harness and the pinned toolchains.
+          cp -a "$(dirname "$(dirname "$(command -v node)")")" "$private/build/node"
+          cp -a "$JAVA_HOME" "$private/build/java"
+
+          cat >"$private/build/Dockerfile" <<'DOCKER'
+          ARG UBUNTU_BASE
+          FROM $UBUNTU_BASE
+          ENV PATH=/opt/node/bin:/opt/java/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin JAVA_HOME=/opt/java
+          COPY node/ /opt/node/
+          COPY java/ /opt/java/
+          RUN set -eu; apt-get update -qq; \
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              ca-certificates git passwd procps python3 unzip wget; \
+            groupadd --gid 2000 candidate; useradd --uid 2000 --gid 2000 --no-create-home --home-dir /work/home candidate; \
+            install -d -m 0755 /input /diag; install -d -m 0700 -o 2000 -g 2000 /work; touch /work/.initialized; \
+            mkdir /tmp/pw; cd /tmp/pw; \
+            npm pack --ignore-scripts --registry=https://registry.npmjs.org playwright-core@1.64.1; \
+            node -e 'const fs = require("node:fs"); const sha = require("node:crypto").createHash("sha512").update(fs.readFileSync("playwright-core-1.64.1.tgz")).digest("base64"); if (sha !== "BC4s8y6SEVA6Q1rSxZTto8hI1KUI3xXlHGZgvGqP4IqPdI/a6FX9H29IDNz7vKo9l21b6LfYosScPL6M3xxyDQ==") process.exit(1)'; \
+            tar -xzf playwright-core-1.64.1.tgz; \
+            node package/cli.js install-deps chromium firefox webkit; \
+            dpkg --audit > /tmp/package-audit; test ! -s /tmp/package-audit; \
+            node package/cli.js install-deps --dry-run chromium firefox webkit; \
+            cd /; rm -rf /tmp/pw /tmp/package-audit /var/lib/apt/lists/*
+          COPY --chmod=0444 runner.sh smoke.mjs inspect.py /diag/
+          USER 2000:2000
+          ENTRYPOINT ["/bin/bash", "/diag/runner.sh"]
+          DOCKER
+
+          cat >"$private/build/smoke.mjs" <<'JS'
+          import { chromium, firefox, webkit } from '@playwright/test';
+          import { appendFileSync } from 'node:fs';
+          let failed = false;
+          const save = (engine, op, state) => appendFileSync('/work/receipts/smoke', engine + '.' + op + '=' + state + '\n');
+          for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit })) {
+            let browser;
+            let operation = 'launch';
+            try {
+              browser = await browserType.launch();
+              save(engine, operation, 'passed');
+              operation = 'new-page';
+              const page = await browser.newPage();
+              save(engine, operation, 'passed');
+              operation = 'navigate';
+              await page.goto('about:blank');
+              save(engine, operation, 'passed');
+              operation = 'evaluate';
+              if (await page.evaluate(() => 40 + 2) !== 42) throw new Error();
+              save(engine, operation, 'passed');
+            } catch (error) {
+              failed = true;
+              const message = String(error);
+              save(engine, operation, /timeout/i.test(message) ? 'timeout' :
+                /executable.*doesn.t exist/i.test(message) ? 'missing-executable' : 'failed');
+            } finally {
+              if (browser) {
+                try {
+                  await browser.close();
+                  if (browser.isConnected()) throw new Error();
+                  save(engine, 'close', 'passed');
+                } catch {
+                  failed = true;
+                  save(engine, 'close', 'failed');
+                }
+              }
+            }
+          }
+          process.exitCode = failed ? 1 : 0;
+          JS
+
+          cat >"$private/build/inspect.py" <<'PY'
+          import json
+          import pathlib
+          import re
+          import sys
+          import xml.etree.ElementTree as xml
+
+          raw = pathlib.Path("/work/raw")
+          receipts = pathlib.Path("/work/receipts")
+          engines = ("chromium", "firefox", "webkit")
+          class_name = "com.devsuperior.dscommerce.config.ConsumerJourneySupportTest"
+          methods = {
+              "realLoginUsesTheObservedRequestAndPreservesAuthentication": "JH01",
+              "comparesCompleteUtf16AtTheRealLoginBoundary": "JH02",
+              "absentMalformedAndFailedLoginReleaseObservation": "JH03",
+              "wrongPointAndInFlightExpirationCannotPublish": "JH04",
+              "isolatedLauncherExposesFixtureOnlyWithinItsDatabase": "JH05",
+          }
+
+          def read_json(name):
+              return json.loads((raw / name).read_text())
+
+          def browser(phase, layer):
+              def cases(doc):
+                  def visit(suite):
+                      for spec in suite.get("specs", []):
+                          for test in spec.get("tests", []):
+                              yield (test["projectName"], spec["id"]), test
+                      for child in suite.get("suites", []):
+                          yield from visit(child)
+                  items = [case for suite in doc["suites"] for case in visit(suite)]
+                  result = dict(items)
+                  if len(items) != len(result):
+                      raise ValueError("duplicate browser case")
+                  return result
+
+              states = dict.fromkeys(engines, "report-missing")
+              try:
+                  seen = cases(read_json(phase + ".list.json"))
+                  report = read_json(phase + ".json")
+                  ran = cases(report)
+                  errors = report.get("errors", [])
+                  fallback = "server-timeout" if any(
+                      "timed out" in str(error).lower() and "webserver" in str(error).lower()
+                      for error in errors) else "not-run"
+                  if len(seen) != 3 or {key[0] for key in seen} != {layer + "-" + e for e in engines}:
+                      raise ValueError("discovery")
+                  if ran.keys() - seen.keys():
+                      raise ValueError("identity")
+                  for key in seen:
+                      engine = key[0][len(layer) + 1:]
+                      rows = ran.get(key, {}).get("results", [])
+                      if not rows:
+                          states[engine] = fallback
+                      elif len(rows) != 1 or rows[0].get("retry") != 0:
+                          states[engine] = "invalid"
+                      else:
+                          states[engine] = rows[0].get("status", "invalid")
+                          if layer == "real" and states[engine] == "passed" and not any(
+                                  a.get("type") == "R_BACKEND_READY" for a in rows[0].get("annotations", [])):
+                              states[engine] = "invalid"
+                  ok = not errors and all(state == "passed" for state in states.values())
+              except FileNotFoundError:
+                  ok = False
+              except (ValueError, TypeError, KeyError):
+                  states = dict.fromkeys(engines, "invalid")
+                  ok = False
+              (receipts / phase).write_text("".join(e + "=" + states[e] + "\n" for e in engines))
+              return ok
+
+          def jh(repo):
+              def identity(title):
+                  match = re.fullmatch(r"([A-Za-z]+)(?:\[([12])\])?", title)
+                  if not match or match[1] not in methods:
+                      raise ValueError("case identity")
+                  group = methods[match[1]]
+                  if bool(match[2]) == (group == "JH04"):
+                      raise ValueError("case context")
+                  return group + ("-api" if match[2] == "2" else "-root")
+
+              expected = {f"{group}-{context}" for group in methods.values()
+                          for context in (("root",) if group == "JH04" else ("root", "api"))}
+              states = dict.fromkeys(expected, "not-run")
+              try:
+                  planned = read_json("jh-list.json")["tests"]
+                  selected = {identity(row["title"]) for row in planned
+                              if row["file"] == class_name and row["project"] == "surefire"}
+                  if len(planned) != 9 or selected != expected:
+                      raise ValueError("discovery")
+                  report = repo / "target" / "surefire-reports" / ("TEST-" + class_name + "-i4.xml")
+                  suite = xml.parse(report).getroot()
+                  cases = suite.findall("testcase")
+                  found = set()
+                  for test in cases:
+                      key = identity(test.attrib["name"])
+                      if key in found or test.attrib["classname"] != class_name + "(i4)":
+                          raise ValueError("duplicate or foreign case")
+                      found.add(key)
+                      if any(child.tag in ("rerunFailure", "flakyFailure", "flakyError", "rerunError") for child in test):
+                          raise ValueError("unexpected retry")
+                      issue = test.find("failure")
+                      if issue is not None:
+                          detail = issue.get("message", "")
+                          states[key] = ("deadline" if "-deadline" in detail else
+                                         "setup" if "-setup=false" in detail else "assertion")
+                      elif test.find("error") is not None:
+                          states[key] = "error"
+                      elif test.find("skipped") is not None:
+                          states[key] = "skipped"
+                      else:
+                          states[key] = "passed"
+                  ok = (suite.get("tests") == "9" and len(cases) == 9 and found == expected
+                        and all(suite.get(key) == "0" for key in ("failures", "errors", "skipped"))
+                        and set(states.values()) == {"passed"})
+              except FileNotFoundError:
+                  ok = False
+              except (ValueError, KeyError, TypeError, xml.ParseError):
+                  states = dict.fromkeys(expected, "invalid")
+                  ok = False
+              (receipts / "jh").write_text("".join(f"{key}={states[key]}\n" for key in sorted(states)))
+              return ok
+
+          ok = browser(sys.argv[2], sys.argv[3]) if sys.argv[1] == "browser" else jh(pathlib.Path(sys.argv[2]))
+          sys.exit(0 if ok else 70)
+          PY
+
+          cat >"$private/build/runner.sh" <<'BASH'
+          set -euo pipefail
+          umask 077
+          export HOME=/work/home
+          mkdir /work/{raw,receipts,home,repo}
+          raw=/work/raw
+          receipt=/work/receipts
+          run() {
+            local label=$1 rc=0
+            shift
+            "$@" >"$raw/$label.log" 2>&1 || rc=$?
+            printf '%s\n' "$rc" >"$receipt/$label.exit"
+            return "$rc"
+          }
+          isolation() {
+            test "$(id -u):$(id -g):$(id -G)" = 2000:2000:2000 || return 70
+            awk '/^NoNewPrivs:/ { ok=$2==1 } /^Cap(Inh|Prm|Eff|Bnd|Amb):/ { n++; if ($2 !~ /^0+$/) bad=1 }
+              END { exit !(ok && n==5 && !bad) }' /proc/self/status || return 70
+            ! command -v sudo >/dev/null || return 70
+            ! su -s /bin/sh root -c true </dev/null || return 70
+            test ! -w /etc && test ! -w /opt && test ! -w /input || return 70
+            test ! -e /run/docker.sock && test ! -e /run/containerd/containerd.sock || return 70
+            test -z "${GITHUB_TOKEN+x}${GH_TOKEN+x}${ACTIONS_RUNTIME_TOKEN+x}${NODE_AUTH_TOKEN+x}${SSH_AUTH_SOCK+x}" || return 70
+            printf '%s\n' uid=2000 gid=2000 groups=2000 no-new-privileges=verified capabilities-removed=verified \
+              sudo-absent=verified elevation-denied=verified management-sockets-absent=verified >"$receipt/identity"
+          }
+          run isolation isolation
+          tar -xf /input/source.tar -C /work/repo
+          cd /work/repo/frontend
+          run npm npm ci
+          run install node node_modules/@playwright/test/cli.js install chromium firefox webkit
+          cp /diag/smoke.mjs .i4-smoke.mjs
+          failure=0
+          run smoke node .i4-smoke.mjs || failure=1
+          rm .i4-smoke.mjs
+
+          focal() {
+            local layer=$1 label=$2 file=$3 selection=$4 context=$5 rc=0
+            local phase="$layer-$label"
+            local -a cli=(node node_modules/@playwright/test/cli.js test "$file" --config playwright.evidence.config.ts
+              --grep "$selection" --project "$layer-chromium" --project "$layer-firefox" --project "$layer-webkit")
+            export CONSUMER_API_CONTEXT="$context" VITE_API_CONTEXT="$context"
+            export CONSUMER_BASE_URL=http://127.0.0.1:5173 API_PROXY_TARGET=http://127.0.0.1:8080
+            PLAYWRIGHT_JSON_OUTPUT_NAME="$raw/$phase.list.json" run "$phase-discovery" "${cli[@]}" --list || return "$?"
+            PLAYWRIGHT_JSON_OUTPUT_NAME="$raw/$phase.json" run "$phase-run" "${cli[@]}" --output="$raw/$phase-artifacts" || rc=$?
+            run "$phase-audit" python3 -I /diag/inspect.py browser "$phase" "$layer" || return "$(( rc == 0 ? 70 : rc ))"
+            return "$rc"
+          }
+          focal controlled root tests/browser-controlled/us1-catalog.spec.ts '^.*US1\.1 B01 ' '' || failure=1
+          focal controlled api tests/browser-controlled/us1-catalog.spec.ts '^.*US1\.1 B01 ' /api || failure=1
+
+          cd /work/repo
+          class=com.devsuperior.dscommerce.config.ConsumerJourneySupportTest
+          mvn=(./mvnw --batch-mode --no-transfer-progress)
+          dep=org.apache.maven.plugins:maven-dependency-plugin:3.6.1
+          prepare_jh() {
+            "${mvn[@]}" test-compile "$dep:build-classpath" -DincludeScope=test "-Dmdep.outputFile=$raw/classpath" || return "$?"
+            "${mvn[@]}" "$dep:copy" -Dartifact=org.junit.platform:junit-platform-launcher:1.10.3 "-DoutputDirectory=$raw" || return "$?"
+            "${mvn[@]}" org.apache.maven.plugins:maven-help-plugin:3.4.1:effective-pom "-Doutput=$raw/pom.xml" || return "$?"
+            "${mvn[@]}" org.apache.maven.plugins:maven-help-plugin:3.4.1:describe \
+              -Dplugin=org.apache.maven.plugins:maven-surefire-plugin:3.2.5 -Dgoal=test -Ddetail "-Doutput=$raw/descriptor" || return "$?"
+            python3 - "$raw/DiscoverJH.java" <<'SOURCE'
+          import pathlib, sys
+          src = pathlib.Path("frontend/tools/evidence.sh").read_text()
+          marker = chr(96)
+          java = src.split("const discoverJH = String.raw" + marker + "\n", 1)[1].split("\n" + marker + ";", 1)[0]
+          pathlib.Path(sys.argv[1]).write_text(java)
+          SOURCE
+          }
+          run jh-prepare prepare_jh
+          cp="/work/repo/target/test-classes:/work/repo/target/classes:$(cat "$raw/classpath")"
+          run jh-discovery java -cp "$cp:$raw/junit-platform-launcher-1.10.3.jar" "$raw/DiscoverJH.java" \
+            "$class" 9 "$raw/pom.xml" "$raw/descriptor" "$raw/jh-proof"
+          cp "$raw/jh-discovery.log" "$raw/jh-list.json"
+          jh_rc=0
+          run jh-run "${mvn[@]}" "-Dtest=$class" -Dsurefire.reportNameSuffix=i4 test || jh_rc=$?
+          gate_rc=0
+          run jh-gate python3 -I /diag/inspect.py jh /work/repo || gate_rc=$?
+          (( jh_rc == 0 )) || exit "$jh_rc"
+          (( gate_rc == 0 )) || exit "$gate_rc"
+          export CONSUMER010_TEST_CLASSPATH="$cp"
+          cd /work/repo/frontend
+          focal real root tests/browser-real/us1-catalog.spec.ts '^.*US1\.1 catálogo público' '' || failure=1
+          focal real api tests/browser-real/us1-catalog.spec.ts '^.*US1\.1 catálogo público' /api || failure=1
+          exit "$failure"
+          BASH
+
+          docker pull docker.io/library/ubuntu:24.04 >"$private/pull.log" 2>&1
+          base_ref=$(docker image inspect --format '{{index .RepoDigests 0}}' docker.io/library/ubuntu:24.04)
+          base_digest="${base_ref##*@}"
+          [[ "$base_digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          build_rc=0
+          docker build --build-arg "UBUNTU_BASE=$base_ref" -t "$image" "$private/build" >"$private/build.log" 2>&1 || build_rc=$?
+          (( build_rc == 0 ))
+          docker volume create "$name" >"$private/volume.log" 2>&1
+          docker run --rm --network none --user 0:0 --read-only --entrypoint /usr/bin/install \
+            --mount "type=volume,src=$name,dst=/work" "$image" -d -m 0700 -o 2000 -g 2000 /work \
+            >"$private/volume-init.log" 2>&1
+          run_rc=0
+          docker run --name "$name" --init --user 2000:2000 --cap-drop ALL --security-opt no-new-privileges \
+            --read-only --pids-limit 512 --shm-size 512m --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
+            --mount "type=volume,src=$name,dst=/work" --env CI=true \
+            --mount "type=bind,src=$private/source.tar,dst=/input/source.tar,readonly" \
+            "$image" >"$private/runtime.log" 2>&1 || run_rc=$?
+          if [[ "$(docker inspect --format '{{.State.Status}}' "$name" 2>/dev/null)" == exited ]]; then stopped=true; fi
+          exit "$run_rc"
+      - name: Upload sanitized I4 evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: i4-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/i4-public/i4.json
+            ${{ runner.temp }}/i4-public/manifest.json
+          if-no-files-found: error
+          retention-days: 14

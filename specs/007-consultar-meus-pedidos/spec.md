@@ -149,7 +149,7 @@ Como usuário, quero que consultar compras seja uma leitura e que as demais jorn
 
 ### Fontes: requisitos expressos e papel do modelo
 
-- Fonte principal: `C:/Users/ronal/Downloads/Documento de requisitos DSCommerce.pdf`, oito páginas, SHA-256 `ed1b2063012f25f44f944830351bcaa966e0562c03715948f5fd0932d9434a83`. Reaproveita-se a investigação anterior desta conversa, que leu o texto e examinou os diagramas; não houve nova investigação integral do PDF nem criação de sua cópia nesta especificação.
+- Fonte principal: `%USERPROFILE%/Downloads/Documento de requisitos DSCommerce.pdf`, oito páginas, SHA-256 `ed1b2063012f25f44f944830351bcaa966e0562c03715948f5fd0932d9434a83`. Reaproveita-se a investigação anterior desta conversa, que leu o texto e examinou os diagramas; não houve nova investigação integral do PDF nem criação de sua cópia nesta especificação.
 - Página 5, seção 5, **Visualizar pedidos**: usuário logado visualiza os pedidos que ele próprio já fez. Na mesma página, **Atores** define Cliente como responsável por seu histórico e afirma que Admin também pode realizar as ações de Cliente.
 - Página 3, seção 2, **Visão geral do sistema**: pedidos têm instante, estado e itens referentes a produto e quantidade; clientes podem visualizar seus próprios pedidos. A definição de cadastro e de outros estados não autoriza implementar suas demais jornadas nesta feature.
 - Página 4, seção 4, **Modelo conceitual**: preço também é armazenado no item para preservar o valor da venda quando o preço do produto mudar. O modelo complementa essa regra de domínio; não determina tecnologia, formato de consulta ou operações novas.

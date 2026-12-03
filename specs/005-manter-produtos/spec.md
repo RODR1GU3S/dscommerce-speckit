@@ -177,7 +177,7 @@ Como usuário do sistema, quero que somente Admin mantenha produtos e que consul
 
 ### Fontes e requisitos do documento de requisitos
 
-- Documento de requisitos DSCommerce, arquivo local `C:/Users/ronal/Downloads/Documento de requisitos DSCommerce.pdf`, conferido por texto e inspeção visual no checkpoint de análise anterior. Permanece fora do repositório; nenhuma cópia é criada nesta especificação.
+- Documento de requisitos DSCommerce, arquivo local `%USERPROFILE%/Downloads/Documento de requisitos DSCommerce.pdf`, conferido por texto e inspeção visual no checkpoint de análise anterior. Permanece fora do repositório; nenhuma cópia é criada nesta especificação.
 - Páginas 6–7, **Manter produtos**: Admin autenticado; inclusão, atualização e exclusão; catálogo com busca por nome; nome, preço, descrição, URL da imagem e categorias; limites de nome/descrição, preço positivo, categoria obrigatória; indicação dos campos inválidos, inexistência e impedimento referencial.
 - Página 4, **Modelo conceitual**: o preço do item de pedido representa o valor histórico da venda e não acompanha alterações posteriores no produto.
 - O PDF não define acentos/espaços da busca, normalização armazenada, esquema da imagem, consulta auxiliar de categorias, tratamento de identificadores de categoria repetidos ou formato dos erros. As decisões abaixo completam o recorte sem atribuí-las ao PDF.

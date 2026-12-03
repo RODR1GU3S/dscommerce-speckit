@@ -118,7 +118,7 @@ Verificações documentais executadas em 2026-10-01:
 Comando efetivamente usado para a conferência YAML, reutilizando auxiliar local já existente em target (não criado neste planejamento):
 
 ```powershell
-java --class-path C:/Users/ronal/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar C:/Users/ronal/dscommerce-speckit/target/harness-validation/ci-review/ReadWorkflowYaml.java C:/Users/ronal/dscommerce-speckit/specs/004-registrar-pedido/contracts/orders-openapi.yaml
+java --class-path %USERPROFILE%/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar %USERPROFILE%/dscommerce-speckit/target/harness-validation/ci-review/ReadWorkflowYaml.java %USERPROFILE%/dscommerce-speckit/specs/004-registrar-pedido/contracts/orders-openapi.yaml
 ```
 
 O auxiliar é ignorado pelo Git e não é requisito para rodar a aplicação ou os testes futuros. Estado de entrega: branch `004-registrar-pedido`, HEAD preservado, somente seis documentos de planejamento novos/não rastreados. A aprovação funcional continua dependendo da implementação e das execuções futuras descritas neste guia.
@@ -129,14 +129,14 @@ Este registro complementa a etapa de 2026-10-01 acima, cujo texto e evidências 
 
 Verificações realmente executadas nesta revisão:
 
-- `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ed640d710e6ee4c3f1ad6beaef8c3006be8e7417`. No início e na retomada, os seis artefatos de planejamento já estavam não rastreados; o checkout não estava limpo. O ponteiro local seleciona a Feature 004.
+- `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ed640d710e6ee4c3f1ad6beaef8c3006be8e7417`. No início e na retomada, os seis artefatos de planejamento já estavam não rastreados; o checkout não estava limpo. O ponteiro local seleciona a Feature 004.
 - Leitura dos artefatos e revisão dos diffs por `git diff --no-index -- <cópia anterior> <arquivo>`, usando cópias locais ignoradas em `target/harness-validation/feature-004-doc-review-2026-10-02/`. Ajustes restritos a quickstart.md, data-model.md, orders-openapi.yaml e harmonização necessária em plan.md/research.md; contracts/README.md permaneceu idêntico à cópia anterior.
 - Conferência ponto a ponto: quickstart explicita precedência, guardas tardias, preço nulo e tokens incompatíveis de productId, além de separar falha de processamento após saveAndFlush da falha em beforeCommit na conclusão pelo interceptor. O modelo define CHECKs nomeados via @Check, NOT NULL em user_account_id/role e proteção da coleção não vazia no agregado. OpenAPI explicita token JSON inteiro positivo Long para productId de entrada, sem coerção, distinguindo a restrição de token do schema integer.
 - 39 links locais conferidos por resolução de caminhos e `Test-Path`, todos existentes; 19 referências internas de schema conferidas no YAML, todas com destino presente. Não foi feita validação integral OpenAPI.
 - O comando Java/SnakeYAML registrado na seção anterior foi executado novamente, com saída em `target/harness-validation/feature-004-doc-review-2026-10-02/yaml-review.txt`: código 0, parsing concluído com SafeConstructor e rejeição de chaves duplicadas. Essa é uma conferência de sintaxe, não execução HTTP.
 - `git diff --check` e `git diff --exit-code`: código 0, sem problemas de whitespace ou alterações rastreadas. Os seis artefatos não rastreados também foram conferidos por `git -c core.autocrlf=false diff --no-index --check -- /dev/null <arquivo>`, sem diagnósticos de whitespace, e por leitura direta para espaços finais, espaço antes de tab e newline final. O código 1 de no-index indica diferença em relação a /dev/null; a primeira conferência foi interrompida por interpretá-lo como erro, e a conferência corrigida passou para os seis arquivos. Avisos anteriores de conversão LF/CRLF não foram tratados como falha de conteúdo.
 - `Get-FileHash -Algorithm SHA256` antes/depois confirmou spec.md e checklists/requirements.md preservados. A comparação com a cópia anterior confirmou o bloco histórico deste quickstart intacto. `Test-Path specs/004-registrar-pedido/tasks.md` retornou False. Código, POM e contratos anteriores permanecem sem alterações rastreadas; nenhum arquivo foi incluído no stage.
-- Conferência local do BOM Boot 3.3.4 identificou Hibernate 6.5.3.Final; a API oficial Hibernate 6.5 foi consultada para @Check. `javap -classpath C:/Users/ronal/.m2/repository/org/hibernate/orm/hibernate-core/6.5.3.Final/hibernate-core-6.5.3.Final.jar org.hibernate.annotations.Check` terminou inicialmente com AccessDeniedException no sandbox e, repetido com permissão, concluiu com código 0 e confirmou name/constraints. A página Spring 6.1.13 de TransactionSynchronization não ficou acessível pela ferramenta web; a API corrente foi consultada como apoio, com essa distinção registrada em research.md.
+- Conferência local do BOM Boot 3.3.4 identificou Hibernate 6.5.3.Final; a API oficial Hibernate 6.5 foi consultada para @Check. `javap -classpath %USERPROFILE%/.m2/repository/org/hibernate/orm/hibernate-core/6.5.3.Final/hibernate-core-6.5.3.Final.jar org.hibernate.annotations.Check` terminou inicialmente com AccessDeniedException no sandbox e, repetido com permissão, concluiu com código 0 e confirmou name/constraints. A página Spring 6.1.13 de TransactionSynchronization não ficou acessível pela ferramenta web; a API corrente foi consultada como apoio, com essa distinção registrada em research.md.
 
 Limites do fechamento: nenhum teste de aplicação, chamada HTTP, geração de schema ou prova de rollback foi executado; todos os cenários funcionais continuam previstos para a implementação futura. Não foram identificadas inconsistências documentais restantes no escopo solicitado. Permanecem a validação executável do desenho e a validação OpenAPI completa, sem alegação de aprovação nesta revisão. Estado final: mesma branch/HEAD, seis artefatos de planejamento não rastreados, nenhum arquivo rastreado alterado; sem tasks.md, stage, commit, push, merge ou mudança de branch.
 
@@ -146,7 +146,7 @@ Este registro é posterior aos checkpoints de planejamento acima, cujas evidênc
 
 ### T001 — base e escopo conferidos
 
-Em 2026-10-02, às 19:30:54 -03:00, a conferência inicial por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all` identificou raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `4afb5e7634ce5236df2aeb2ba57dc228578be292` e checkout limpo, sem alterações preexistentes a preservar. `.specify/feature.json` seleciona esta feature; a branch real foi confirmada separadamente pelo Git.
+Em 2026-10-02, às 19:30:54 -03:00, a conferência inicial por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all` identificou raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `4afb5e7634ce5236df2aeb2ba57dc228578be292` e checkout limpo, sem alterações preexistentes a preservar. `.specify/feature.json` seleciona esta feature; a branch real foi confirmada separadamente pelo Git.
 
 Executado `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`, com código 0: FEATURE_DIR absoluto da Feature 004 e research.md, data-model.md, contracts/, quickstart.md e tasks.md disponíveis. Spec, plano, pesquisa, modelo, quickstart, os dois arquivos de contratos e tarefas foram conferidos com a constituição 1.0.0 e as orientações do harness. O checklist `checklists/requirements.md` tem 16 itens marcados e nenhum aberto; permaneceu sem edição. `.specify/extensions.yml` estava ausente. `.gitignore` já cobre target e os artefatos Java; nenhuma configuração foi alterada.
 
@@ -169,7 +169,7 @@ Comando efetivamente executado para as regressões existentes listadas na seçã
 .\mvnw.cmd '-Dtest=PublicCatalogSecurityIntegrationTest,PublicProductDetailSecurityIntegrationTest,ProductControllerTest,ProductCatalogServiceTest,ProductRepositoryTest,LoginControllerTest,GlobalExceptionHandlerRegressionTest,JwtConfigurationTest,JwtTokenServiceTest,AuthenticationServiceTest,AuthenticationInternalFailureTest,AuthenticationSensitiveLoggingTest,UserAccountRepositoryTest,PasswordEncoderConfigurationTest,H2ConsoleSecurityIntegrationTest' test
 ```
 
-A versão do Maven foi selecionada pela distribuição fixada em `.mvn/wrapper/maven-wrapper.properties`, sem edição do Wrapper ou de variáveis para contornar o bootstrap. O Maven home informado foi `C:\Users\ronal\.m2\wrapper\dists\apache-maven-3.9.16\0daed3be3ebd1c706f0e69e8b07c6b73f5cc4ea3dfce72a8d0ec2e849ca2ddb0`. A falha inicial foi do bootstrap observado no ambiente restrito, não um resultado de testes; a mesma consulta concluiu na repetição autorizada. Não foi demonstrada uma causa interna mais específica para o NullArray, nem alterada a aplicação para contorná-lo.
+A versão do Maven foi selecionada pela distribuição fixada em `.mvn/wrapper/maven-wrapper.properties`, sem edição do Wrapper ou de variáveis para contornar o bootstrap. O Maven home informado foi `%USERPROFILE%\.m2\wrapper\dists\apache-maven-3.9.16\0daed3be3ebd1c706f0e69e8b07c6b73f5cc4ea3dfce72a8d0ec2e849ca2ddb0`. A falha inicial foi do bootstrap observado no ambiente restrito, não um resultado de testes; a mesma consulta concluiu na repetição autorizada. Não foi demonstrada uma causa interna mais específica para o NullArray, nem alterada a aplicação para contorná-lo.
 
 Evidências locais preservadas em `target/harness-validation/feature-004-t001-t002-2026-10-02-1931/`, ignoradas pelo Git:
 
@@ -185,7 +185,7 @@ Fechamento documental: diff revisado e `git diff --check` concluído com código
 
 ## Execução limitada de T003/T004 — 2026-10-06
 
-Escopo autorizado e concluído: somente T003 e T004, com parada antes de T005. Base inicial confirmada por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `71de00517e9b95b7348b6391e89d61bc0c1e1142` (checkpoint T001/T002) e checkout limpo. Nenhuma alteração preexistente foi encontrada.
+Escopo autorizado e concluído: somente T003 e T004, com parada antes de T005. Base inicial confirmada por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `71de00517e9b95b7348b6391e89d61bc0c1e1142` (checkpoint T001/T002) e checkout limpo. Nenhuma alteração preexistente foi encontrada.
 
 Leituras: AGENTS.md, skill speckit-implement, constituição 1.0.0, harness, spec, tasks, plano, pesquisa, modelo, contratos, quickstart e implementação/configuração/testes existentes. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks` concluiu com código 0 e FEATURE_DIR absoluto desta feature; todos os artefatos esperados estavam disponíveis. `checklists/requirements.md` foi conferido somente em leitura: 16 itens marcados, nenhum aberto. `.gitignore` já cobre target, classes, JARs e os demais artefatos Java pertinentes; nenhuma mudança de ignore foi necessária. `.specify/extensions.yml` estava ausente antes e depois da implementação; nenhum hook before_implement/after_implement foi executado.
 
@@ -231,7 +231,7 @@ Diff rastreado e os três arquivos novos revisados. `git diff --check` sem erros
 
 ## Execução exclusiva de T005 — RED de perfis — 2026-10-06
 
-Base inicial confirmada por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `da1cae9910fc06bfdaf78ab26ff88d03fd953326`, checkpoint T003/T004 commitado, checkout limpo. Escopo autorizado: escrever/executar somente T005, com parada antes de T006 e sem stage, commit ou push.
+Base inicial confirmada por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `da1cae9910fc06bfdaf78ab26ff88d03fd953326`, checkpoint T003/T004 commitado, checkout limpo. Escopo autorizado: escrever/executar somente T005, com parada antes de T006 e sem stage, commit ou push.
 
 AGENTS.md, constituição 1.0.0, tarefa real/dependência T004, desenho de identidade/modelo/contrato e suporte existente foram conferidos. A skill speckit-implement já lida nesta sessão foi aplicada com o escopo limitado pelo usuário. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks` concluiu com código 0, FEATURE_DIR absoluto desta feature e artefatos disponíveis. Checklist requirements.md conferido somente em leitura: 16 itens marcados, nenhum aberto. `.gitignore` já cobre target e artefatos Java; nenhum ajuste foi necessário. `.specify/extensions.yml` ausente antes e depois: nenhum hook before_implement/after_implement executado.
 
@@ -260,7 +260,7 @@ O primeiro log mostra compilação dos 25 arquivos de produção e 20 fontes de 
 
 Nas duas execuções, nove falhas são AssertionFailedError com a mensagem `T006 must map the missing table PUBLIC.TB_USER_ACCOUNT_ROLE`, antes de inserir perfis ou tentar round-trip. A décima é AssertionError no teste da conta existente sem perfis: `findByIdWithRoles must find an existing account, including one with no roles`; esperava Optional presente, mas o default temporário devolveu vazio. O caso de conta inexistente passou. XMLs/TXTs foram examinados e confirmam 11/10/0/0, sem falha de preparação ou limpeza. As verificações de constraints, enum, round-trip e coleção carregada estão escritas, mas seus trechos posteriores à guarda de metadados não foram alcançados nesta base; não se alega GREEN desses requisitos.
 
-Entre as duas execuções, a revisão local da biblioteca Hibernate 6.5.3.Final confirmou suporte a EnumJdbcType no H2Dialect e seleção do tipo SQL ENUM para enum STRING. Ajustada somente a assertiva de tipo do teste, aceitando VARCHAR ou ENUM nativo, sem exigir uma representação física incompatível com o dialect nem aceitar ordinal inteiro. Por isso houve a segunda execução do alvo. A consulta `javap -c -p -classpath C:/Users/ronal/.m2/repository/org/hibernate/orm/hibernate-core/6.5.3.Final/hibernate-core-6.5.3.Final.jar` para H2Dialect e EnumJavaType, com Select-String dos métodos de enum, concluiu autorizada com código 0. A primeira leitura de H2Dialect no sandbox emitiu AccessDeniedException; o código do pipeline não foi tratado como leitura bem-sucedida. Nenhuma tabela experimental ou mapeamento JPA foi criado para esta conferência.
+Entre as duas execuções, a revisão local da biblioteca Hibernate 6.5.3.Final confirmou suporte a EnumJdbcType no H2Dialect e seleção do tipo SQL ENUM para enum STRING. Ajustada somente a assertiva de tipo do teste, aceitando VARCHAR ou ENUM nativo, sem exigir uma representação física incompatível com o dialect nem aceitar ordinal inteiro. Por isso houve a segunda execução do alvo. A consulta `javap -c -p -classpath %USERPROFILE%/.m2/repository/org/hibernate/orm/hibernate-core/6.5.3.Final/hibernate-core-6.5.3.Final.jar` para H2Dialect e EnumJavaType, com Select-String dos métodos de enum, concluiu autorizada com código 0. A primeira leitura de H2Dialect no sandbox emitiu AccessDeniedException; o código do pipeline não foi tratado como leitura bem-sucedida. Nenhuma tabela experimental ou mapeamento JPA foi criado para esta conferência.
 
 Evidências em `target/harness-validation/feature-004-t005-2026-10-06/`, ignoradas pelo Git: wrapper-version.txt / wrapper-version-result.json; t005-red.txt / t005-red-result.json (primeira execução); t005-red-final.txt / t005-red-final-result.json; account-regression.txt / account-regression-result.json. XML/TXT de cada classe copiados separadamente em t005-red-initial-reports/, t005-red-final-reports/ e account-regression-reports/ antes de prosseguir; reports-summary.json contém os totais e causas por caso. Os originais são produzidos em target/surefire-reports/. Nenhum relatório antigo foi somado aos resultados desses alvos. A regressão de findByName é uma execução atual de quatro testes; os 82 testes do checkpoint T003/T004 continuam evidência histórica, não repetida agora. Não foi executada suíte completa nem validação remota neste checkpoint.
 
@@ -272,7 +272,7 @@ Diff rastreado e arquivo novo revisados; `git diff --check` sem erros. O arquivo
 
 ## Execução exclusiva de T006 — GREEN de perfis — 2026-10-06
 
-Escopo autorizado: somente T006, com parada antes de T007. Base reconfirmada por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `da1cae9910fc06bfdaf78ab26ff88d03fd953326`. Havia alterações locais de T005 em quickstart.md, tasks.md e UserAccountRepository.java, além de UserAccountRoleRepositoryTest.java não rastreado. O teste e a documentação/evidências de RED foram preservados; somente o corpo temporário do repositório foi substituído conforme T006.
+Escopo autorizado: somente T006, com parada antes de T007. Base reconfirmada por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `da1cae9910fc06bfdaf78ab26ff88d03fd953326`. Havia alterações locais de T005 em quickstart.md, tasks.md e UserAccountRepository.java, além de UserAccountRoleRepositoryTest.java não rastreado. O teste e a documentação/evidências de RED foram preservados; somente o corpo temporário do repositório foi substituído conforme T006.
 
 AGENTS.md, skill speckit-implement, constituição, tarefa real, plano, data-model, pesquisa, contratos e suporte existente foram consultados. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks` retornou código 0, FEATURE_DIR absoluto correto e artefatos disponíveis. Checklist requirements.md: 16 marcados, nenhum aberto, sem edição. Ignore Java existente adequado, sem alteração. `.specify/extensions.yml` ausente nas verificações anterior/posterior, sem hooks de implementação.
 
@@ -314,7 +314,7 @@ Diff e arquivos novos revisados; `git diff --check` e conferência específica d
 
 ## Execução exclusiva de T007 — fixtures de perfis e principal mínimo — 2026-10-06
 
-Escopo autorizado: somente T007, com parada antes de T008. Conferidos raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `3bc1ef590ca50abf04a442ab356be06167d900db` (checkpoint T005/T006) e checkout inicialmente limpo, usando `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`.
+Escopo autorizado: somente T007, com parada antes de T008. Conferidos raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `3bc1ef590ca50abf04a442ab356be06167d900db` (checkpoint T005/T006) e checkout inicialmente limpo, usando `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`.
 
 AGENTS.md, skill speckit-implement já lida, constituição, tarefa real/dependência T006, modelo, desenho de identidade, pesquisa, contrato, quickstart e suporte de teste foram consultados. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks` retornou código 0 e FEATURE_DIR absoluto correto. Checklist requirements.md conferido sem edição: 16 marcados, nenhum aberto. Ignore existente adequado para Java/target, sem alteração. `.specify/extensions.yml` ausente antes e depois, sem hooks before_implement/after_implement.
 
@@ -353,7 +353,7 @@ Diff e arquivo novo revisados; `git diff --check` e conferência de whitespace/n
 
 ## Execução exclusiva de T008 — contrato unitário de resolução de conta (RED) — 2026-10-07
 
-Escopo autorizado: somente T008, com parada antes de T009. Base conferida por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `27850dddc8a21dd1b6542b9cf5f7aa9d9ccf273c` (checkpoint T007) e checkout inicialmente limpo, sem alterações preexistentes. A execução atual não reatribui os 37 testes aprovados em 06/10/2026 a uma execução nova.
+Escopo autorizado: somente T008, com parada antes de T009. Base conferida por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `27850dddc8a21dd1b6542b9cf5f7aa9d9ccf273c` (checkpoint T007) e checkout inicialmente limpo, sem alterações preexistentes. A execução atual não reatribui os 37 testes aprovados em 06/10/2026 a uma execução nova.
 
 Lidas as instruções do projeto e da skill speckit-implement, constituição, tarefas/dependência T007, plano, spec, pesquisa D1/D2/D7, modelo de identidade, contratos, quickstart e fontes pertinentes. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks` retornou código 0, FEATURE_DIR absoluto correto e research.md, data-model.md, contracts/, quickstart.md e tasks.md disponíveis. Checklist requirements.md conferido somente em leitura: 16 marcados, nenhum aberto. Ignore existente cobre target e artefatos Java; não foi alterado. Não havia extensions.yml nem hooks before_implement.
 
@@ -395,7 +395,7 @@ Revisão final: a conferência dos novos arquivos com autocrlf desativado detect
 
 ## Execução exclusiva de T009 — resolução autenticada e proxy read-only (GREEN) — 2026-10-07
 
-Escopo autorizado: somente T009, com parada antes de T010. Conferidos raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `27850dddc8a21dd1b6542b9cf5f7aa9d9ccf273c` e status por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`. Índice inicialmente vazio. Alterações locais preexistentes de T008: quickstart.md/tasks.md modificados; AuthenticatedAccountService.java e AuthenticatedAccountServiceTest.java não rastreados. Foram preservadas, com evolução autorizada somente do suporte provisório do serviço e dos dois documentos.
+Escopo autorizado: somente T009, com parada antes de T010. Conferidos raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `27850dddc8a21dd1b6542b9cf5f7aa9d9ccf273c` e status por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`. Índice inicialmente vazio. Alterações locais preexistentes de T008: quickstart.md/tasks.md modificados; AuthenticatedAccountService.java e AuthenticatedAccountServiceTest.java não rastreados. Foram preservadas, com evolução autorizada somente do suporte provisório do serviço e dos dois documentos.
 
 Instruções do projeto/skill já lida, T009/dependência T008, pesquisa D1/D2/D7, modelo de identidade, desenho, contratos e testes pertinentes conferidos. Pré-requisitos do Spec Kit retornaram código 0 e FEATURE_DIR absoluto da Feature 004. Checklist requirements.md: 16 marcados, nenhum aberto, sem edição. Ignore existente suficiente e preservado; extensions.yml ausente antes da execução.
 
@@ -442,7 +442,7 @@ Somente serviço, exceção, teste adicional e os dois documentos foram alterado
 
 ## Execução exclusiva de T010 — revisão e validação conjunta da fundação — 2026-10-07
 
-Escopo autorizado: somente revisão e validação de T010, com parada antes de T011 e sem implementação adicional. Conferidos por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `545569b8d08cd9500a2f211e5df77007c82bb5a9` (checkpoint T008–T009 esperado) e checkout inicialmente limpo, com índice vazio.
+Escopo autorizado: somente revisão e validação de T010, com parada antes de T011 e sem implementação adicional. Conferidos por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `545569b8d08cd9500a2f211e5df77007c82bb5a9` (checkpoint T008–T009 esperado) e checkout inicialmente limpo, com índice vazio.
 
 Lidas as instruções do projeto/skill speckit-implement, constituição, tarefa T010/dependência T009, plano, pesquisa D1/D2/D7, modelo de identidade, contratos, testes e fontes da fundação/login/respostas públicas. Pré-requisitos do Spec Kit retornaram código 0 e FEATURE_DIR absoluto correto. Checklist requirements.md: 16 marcados, nenhum aberto, conferido somente em leitura. Ignore existente suficiente e preservado; extensions.yml ausente, sem hooks antes/depois.
 
@@ -488,7 +488,7 @@ A fundação permite resolver accountId/perfis do banco como valores mínimos ut
 
 ## Execução exclusiva de T011 — contrato integrado US1.1–10 (RED) — 2026-10-07
 
-Escopo autorizado: somente criação/execução de OrderRegistrationIntegrationTest, com parada antes de T012. Conferidos por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (checkpoint T010 esperado), checkout inicialmente limpo e índice vazio. Não havia alterações preexistentes.
+Escopo autorizado: somente criação/execução de OrderRegistrationIntegrationTest, com parada antes de T012. Conferidos por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (checkpoint T010 esperado), checkout inicialmente limpo e índice vazio. Não havia alterações preexistentes.
 
 Instruções do projeto e skill speckit-implement, constituição, T011/dependência T010, cenários US1.1–10, plano/modelo/pesquisa, contrato OpenAPI/README, procedimentos do quickstart e suporte existente conferidos. Pré-requisitos do Spec Kit retornaram código 0 e FEATURE_DIR absoluto correto. Checklist requirements.md: 16 marcados, nenhum aberto, sem edição. Ignore existente cobre target/artefatos Java e permanece preservado; extensions.yml ausente antes/depois, sem hooks.
 
@@ -539,7 +539,7 @@ Somente essa classe de teste foi executada; regressões, suíte completa e CI n�
 
 ## Execução exclusiva de T012 — contrato unitário do agregado (RED) — 2026-10-07
 
-Escopo autorizado: somente T012, com parada antes de T013. Conferidos por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (checkpoint T010 esperado), índice vazio. Trabalho local preexistente de T011: quickstart.md/tasks.md modificados e OrderRegistrationIntegrationTest.java não rastreado. Preservado integralmente; os documentos recebem apenas acréscimo deste checkpoint/checkbox T012.
+Escopo autorizado: somente T012, com parada antes de T013. Conferidos por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (checkpoint T010 esperado), índice vazio. Trabalho local preexistente de T011: quickstart.md/tasks.md modificados e OrderRegistrationIntegrationTest.java não rastreado. Preservado integralmente; os documentos recebem apenas acréscimo deste checkpoint/checkbox T012.
 
 Instruções do projeto/skill speckit-implement, constituição, T012/dependência T011, modelo do agregado, regras FR-002/006/008/009 e decisão D5 conferidos, com plano/contrato/quickstart como contexto. Pré-requisitos do Spec Kit retornaram código 0 e FEATURE_DIR absoluto correto. Checklist requirements.md: 16 marcados, nenhum aberto, sem edição. Ignore existente suficiente e preservado; extensions.yml ausente antes/depois, sem hooks.
 
@@ -595,7 +595,7 @@ Estado final: quickstart.md e tasks.md modificados; OrderAggregateTest.java, Ord
 
 ### Escopo e estado inicial
 
-Executada exclusivamente T013 da Feature 004, sem iniciar T014. Conferidos raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (ead6974 esperado) e status pelo Git; índice vazio. Preexistiam quickstart.md/tasks.md modificados e os cinco fontes não rastreados de T011/T012: OrderRegistrationIntegrationTest.java, OrderAggregateTest.java, Order.java, OrderItem.java e OrderStatus.java. Preservados integralmente.
+Executada exclusivamente T013 da Feature 004, sem iniciar T014. Conferidos raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (ead6974 esperado) e status pelo Git; índice vazio. Preexistiam quickstart.md/tasks.md modificados e os cinco fontes não rastreados de T011/T012: OrderRegistrationIntegrationTest.java, OrderAggregateTest.java, Order.java, OrderItem.java e OrderStatus.java. Preservados integralmente.
 
 Conferidas instruções do projeto/skill speckit-implement, constituição, T013/dependência T012 e requisitos de persistência de data-model.md, com spec/research/plan como contexto. Pré-requisitos do Spec Kit: código 0, FEATURE_DIR correto; checklist requirements.md: 16 marcados, nenhum aberto. Ignore suficiente e preservado; extensions.yml ausente, sem hooks.
 
@@ -652,7 +652,7 @@ Estado final: quickstart.md/tasks.md modificados e OrderRepositoryTest.java novo
 
 ### Escopo e estado inicial
 
-Executada exclusivamente T014 da Feature 004, encerrada antes de T015. Git conferido antes das edições: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (ead6974 esperado), índice vazio. Preexistiam quickstart.md/tasks.md modificados e seis fontes não rastreados de T011–T013: OrderRegistrationIntegrationTest.java, OrderAggregateTest.java, OrderRepositoryTest.java, Order.java, OrderItem.java e OrderStatus.java. Arquivos e evidências anteriores preservados integralmente.
+Executada exclusivamente T014 da Feature 004, encerrada antes de T015. Git conferido antes das edições: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (ead6974 esperado), índice vazio. Preexistiam quickstart.md/tasks.md modificados e seis fontes não rastreados de T011–T013: OrderRegistrationIntegrationTest.java, OrderAggregateTest.java, OrderRepositoryTest.java, Order.java, OrderItem.java e OrderStatus.java. Arquivos e evidências anteriores preservados integralmente.
 
 Consultados AGENTS.md, skill speckit-implement, constituição, tasks/plan, T014/dependência T012, decisões D3–D6 do research, data-model, spec/contrato e quickstart. Pré-requisitos do Spec Kit: código 0, FEATURE_DIR absoluto correto. Checklist requirements.md: 16/16 marcados, zero abertos, sem edição. Ignore existente suficiente; extensions.yml ausente nas conferências antes/depois, sem hooks.
 
@@ -714,7 +714,7 @@ Estado final: quickstart.md/tasks.md modificados; os sete fontes desta etapa nov
 
 ### Escopo e estado inicial
 
-Executada exclusivamente T015 da Feature 004, encerrada antes de T016. Conferidos pelo Git raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (ead6974 esperado) e índice vazio. Preexistiam quickstart.md/tasks.md modificados e 13 fontes não rastreados de T011–T014. Todos esses arquivos e suas evidências foram preservados; os documentos recebem somente acréscimo deste checkpoint/checkbox T015.
+Executada exclusivamente T015 da Feature 004, encerrada antes de T016. Conferidos pelo Git raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (ead6974 esperado) e índice vazio. Preexistiam quickstart.md/tasks.md modificados e 13 fontes não rastreados de T011–T014. Todos esses arquivos e suas evidências foram preservados; os documentos recebem somente acréscimo deste checkpoint/checkbox T015.
 
 Instruções do projeto/skill speckit-implement e constituição consideradas; T015/dependência T012, spec US1.1–4/FR-001/003/007/010, contrato POST /orders, plan, research D1–D3 e modelo revisados. Pré-requisitos do Spec Kit: código 0, FEATURE_DIR correto. Checklist requirements.md: 16 marcados, zero abertos, sem edição. Ignore existente suficiente e preservado; extensions.yml ausente antes/depois, sem hooks.
 
@@ -769,7 +769,7 @@ Estado final: quickstart.md/tasks.md modificados, os dois testes novos/não rast
 
 ### Escopo e estado inicial
 
-Executada exclusivamente T016 da Feature 004; encerrada antes de T017. Git conferido antes das edições: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (ead6974 esperado), índice vazio. Preexistiam quickstart.md/tasks.md modificados e os 15 fontes não rastreados de T011–T015. Todas as alterações e os arquivos históricos de evidência foram preservados; só os dois documentos recebem atualização neste checkpoint.
+Executada exclusivamente T016 da Feature 004; encerrada antes de T017. Git conferido antes das edições: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (ead6974 esperado), índice vazio. Preexistiam quickstart.md/tasks.md modificados e os 15 fontes não rastreados de T011–T015. Todas as alterações e os arquivos históricos de evidência foram preservados; só os dois documentos recebem atualização neste checkpoint.
 
 T016 e dependências T013/T014/T015 conferidas, com instruções AGENTS.md/skill speckit-implement, constituição, plano, spec US1.1–10, data-model, research e contrato POST /orders como fontes da revisão. Pré-requisitos do Spec Kit: código 0, FEATURE_DIR absoluto correto. Checklist requirements.md: 16 marcados, zero abertos, sem edição. Ignore existente suficiente; extensions.yml ausente antes/depois, sem hooks. Não há configuração de execução paralela habilitada nos locais conferidos do projeto; cada alvo foi executado em comando/processo separado, terminado antes de iniciar o próximo.
 
@@ -839,7 +839,7 @@ Estado final: quickstart.md/tasks.md modificados; os 15 fontes preexistentes con
 
 ### Escopo e ponto de partida
 
-Executada exclusivamente T017, encerrada antes de T018. Raiz confirmada: `C:/Users/ronal/dscommerce-speckit`; branch real `004-registrar-pedido`; HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (ead6974 esperado). Índice vazio; preexistiam quickstart.md/tasks.md modificados e 15 fontes não rastreados de T011–T015. Lidos T017/dependência T016, data-model.md e OrderAggregateTest, conforme instruções do projeto e skill speckit-implement. Pré-requisitos do Spec Kit: código 0; checklist requirements.md: 16 concluídos, zero abertos. Ignore existente suficiente; extensions.yml ausente, sem hooks.
+Executada exclusivamente T017, encerrada antes de T018. Raiz confirmada: `%USERPROFILE%/dscommerce-speckit`; branch real `004-registrar-pedido`; HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (ead6974 esperado). Índice vazio; preexistiam quickstart.md/tasks.md modificados e 15 fontes não rastreados de T011–T015. Lidos T017/dependência T016, data-model.md e OrderAggregateTest, conforme instruções do projeto e skill speckit-implement. Pré-requisitos do Spec Kit: código 0; checklist requirements.md: 16 concluídos, zero abertos. Ignore existente suficiente; extensions.yml ausente, sem hooks.
 
 Ponto de partida histórico: execução de OrderAggregateTest em T016, 18 casos, 17 falhas comportamentais, um aprovado, zero erros/ignorados, Maven 1. As causas e relatórios RED anteriores foram preservados, sem repetir aquela execução. O fonte do teste permaneceu idêntico por SHA256 à cópia executada em T016; nenhuma assertiva foi removida, enfraquecida ou desabilitada.
 
@@ -881,7 +881,7 @@ T017 marcada após implementação, GREEN e revisão. T001–T017 [X]; T018–T0
 
 ### Escopo e estado inicial
 
-Executada exclusivamente T018, encerrada antes de T019. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (ead6974 esperado), índice vazio. Preexistiam dois documentos modificados e 15 fontes não rastreados. Lidos T018/dependências T017/T013, OrderRepositoryTest, data-model, plano, decisões D4/D5 e contratos/instruções do projeto, conforme skill speckit-implement. Pré-requisitos: código 0; requirements.md: 16 concluídos, zero abertos. Ignore suficiente; extensions.yml ausente antes/depois, sem hooks.
+Executada exclusivamente T018, encerrada antes de T019. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec` (ead6974 esperado), índice vazio. Preexistiam dois documentos modificados e 15 fontes não rastreados. Lidos T018/dependências T017/T013, OrderRepositoryTest, data-model, plano, decisões D4/D5 e contratos/instruções do projeto, conforme skill speckit-implement. Pré-requisitos: código 0; requirements.md: 16 concluídos, zero abertos. Ignore suficiente; extensions.yml ausente antes/depois, sem hooks.
 
 Ponto de partida: RED histórico de T016, OrderRepositoryTest com 23 falhas nas assertivas de schema ausente, compilação/contexto/fixtures válidos. Não repetido como RED novo nem substituído. Domínio GREEN de T017 preservado, incluindo construtores protegidos, construção completa, vínculos/positions, defesa das coleções e cálculos históricos.
 
@@ -938,7 +938,7 @@ T018 marcada após implementação, revisão e validações. T001–T018 [X]; T0
 
 ### Escopo e base
 
-Executada exclusivamente T019, conforme solicitação, com parada antes de T020. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`, índice inicialmente vazio. Preexistiam quickstart/tasks modificados e 15 fontes não rastreados, incluindo os quatro DTOs provisórios de T014. T018/T014/T015 concluídas, T019 aberta na base. Evidências e alterações anteriores preservadas.
+Executada exclusivamente T019, conforme solicitação, com parada antes de T020. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`, índice inicialmente vazio. Preexistiam quickstart/tasks modificados e 15 fontes não rastreados, incluindo os quatro DTOs provisórios de T014. T018/T014/T015 concluídas, T019 aberta na base. Evidências e alterações anteriores preservadas.
 
 Lidos skill speckit-implement, AGENTS.md, constituição, tasks/dependências, plano, pesquisa, data-model, contratos OpenAPI/README, quickstart e fontes pertinentes. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`: código 0, FEATURE_DIR absoluto desta feature e artefatos disponíveis. Checklist requirements.md somente em leitura: 16 marcados, nenhum aberto. Ignore Java suficiente, sem alteração. `.specify/extensions.yml` ausente na preparação; nenhum hook before_implement.
 
@@ -984,7 +984,7 @@ T019 marcada [X] após implementação, GREEN e revisão. T001–T019 concluída
 
 ### Escopo, base e pré-requisito autorizado
 
-Executada exclusivamente T020, com parada antes do converter JWT/chain de T021. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`, índice inicialmente vazio. Preexistiam quickstart/tasks modificados e 16 fontes não rastreados. T019/T009 concluídas; T020 aberta na base.
+Executada exclusivamente T020, com parada antes do converter JWT/chain de T021. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`, índice inicialmente vazio. Preexistiam quickstart/tasks modificados e 16 fontes não rastreados. T019/T009 concluídas; T020 aberta na base.
 
 Skill speckit-implement aplicada com leituras de T020/dependências, research D4–D8, data-model, OrderServiceTest e fontes de domínio/repositórios/fixtures, usando o contexto de plano/constituição/contratos já revisado. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`: código 0, FEATURE_DIR absoluto correto, artefatos disponíveis. Checklist requirements.md somente em leitura: 16 marcados, zero abertos. Ignore existente suficiente; extensions.yml ausente na preparação, sem hooks before_implement.
 
@@ -1039,7 +1039,7 @@ T020 marcada [X] após implementação, GREEN dos dois alvos e revisão. T001–
 
 ### Escopo e base preservada
 
-Executada exclusivamente T021, com parada antes de T022. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`, índice inicialmente vazio. Preexistiam quickstart/tasks modificados e 18 fontes não rastreados de T011–T020. T020/T015/T009 concluídas; T021 aberta na base. Nenhuma troca de branch ou alteração das evidências anteriores.
+Executada exclusivamente T021, com parada antes de T022. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`, índice inicialmente vazio. Preexistiam quickstart/tasks modificados e 18 fontes não rastreados de T011–T020. T020/T015/T009 concluídas; T021 aberta na base. Nenhuma troca de branch ou alteração das evidências anteriores.
 
 Skill speckit-implement aplicada, com leitura de T021/dependências, research D1/D2/D7/D8, contrato README/OpenAPI, testes de segurança de T015 e fontes reais de login/JWT/resolução/segurança; contexto de plano/modelo/constituição preservado. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`: código 0, FEATURE_DIR correto; requirements.md 16/16 concluídos, zero abertos, PASS. Checklists somente lidas; ignore existente suficiente. `.specify/extensions.yml` ausente antes e depois, sem hooks executáveis.
 
@@ -1104,7 +1104,7 @@ Na reaplicação com redirecionamento PowerShell de stderr para stdout, um aviso
 
 ### Base, escopo e implementação
 
-Executada exclusivamente T022, com parada antes de T023. Confirmados por Git: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`. Estado inicial: seis arquivos rastreados modificados, 22 fontes não rastreados, índice vazio. T021 conferida [X] em tasks e no fechamento anterior, com converter/chain reais presentes, GREEN focado registrado e RED integrado 201/404 preservado. T022 estava aberta.
+Executada exclusivamente T022, com parada antes de T023. Confirmados por Git: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`. Estado inicial: seis arquivos rastreados modificados, 22 fontes não rastreados, índice vazio. T021 conferida [X] em tasks e no fechamento anterior, com converter/chain reais presentes, GREEN focado registrado e RED integrado 201/404 preservado. T022 estava aberta.
 
 Skill speckit-implement aplicada ao escopo solicitado; lidos T022/dependência, contrato OpenAPI/README, os dois testes positivos e seu suporte, serviço/principal/DTOs existentes e contexto de plano, modelo, research e constituição. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`: código 0, FEATURE_DIR correto. requirements.md: 16/16 concluídos, zero abertos, PASS, sem edição de checklist. Ignore Java existente suficiente. `.specify/extensions.yml` ausente na abertura e na conferência de fechamento, sem hooks executáveis.
 
@@ -1151,7 +1151,7 @@ Conferência após a atualização documental: `& 'target/harness-validation/fea
 
 ### Escopo, base e seleção
 
-Executada T023 com parada antes de T024 e revisão dos três casos auxiliares da chain expressamente autorizada no pedido. Confirmados: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`. Git inicial: seis arquivos rastreados modificados, 23 fontes não rastreados, índice vazio. T022 concluída no registro anterior; T023 aberta. Alterações e evidências anteriores preservadas.
+Executada T023 com parada antes de T024 e revisão dos três casos auxiliares da chain expressamente autorizada no pedido. Confirmados: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`. Git inicial: seis arquivos rastreados modificados, 23 fontes não rastreados, índice vazio. T022 concluída no registro anterior; T023 aberta. Alterações e evidências anteriores preservadas.
 
 Skill speckit-implement aplicada somente a esse escopo; lidos T023/T024, cenários US1.1–8 da spec, contrato README/OpenAPI, testes selecionados, preparação JDBC/fixtures e limitação registrada em T022; contexto de plano/modelo/research/constituição mantido. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`: código 0, FEATURE_DIR correto. requirements.md 16/16 concluídos, zero abertos, PASS; checklist somente lida, ignore Java existente suficiente. `.specify/extensions.yml` ausente na abertura e conferências, sem hooks executáveis.
 
@@ -1213,7 +1213,7 @@ Conferência após atualização documental: & 'target/harness-validation/featur
 
 ## Checkpoint T024 — dois POSTs iguais, confirmações recebidas/descartada GREEN (2026-10-08)
 
-Executada exclusivamente T024, com parada antes de T025. Raiz confirmada `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`. Git inicial: seis arquivos rastreados modificados e 23 fontes não rastreados, índice vazio. T023 concluída, T024 aberta. Skill speckit-implement aplicada com leitura da task/dependência, métodos US1.9/10, helpers reais e contrato, usando o contexto de plano/modelo/research/constituição e checkpoints anteriores. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`: código 0, FEATURE_DIR correto. Checklist requirements.md 16/16 concluídos, zero abertos, PASS, somente lido. Ignore Java existente suficiente; `.specify/extensions.yml` ausente antes/depois, sem hooks executáveis.
+Executada exclusivamente T024, com parada antes de T025. Raiz confirmada `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`. Git inicial: seis arquivos rastreados modificados e 23 fontes não rastreados, índice vazio. T023 concluída, T024 aberta. Skill speckit-implement aplicada com leitura da task/dependência, métodos US1.9/10, helpers reais e contrato, usando o contexto de plano/modelo/research/constituição e checkpoints anteriores. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`: código 0, FEATURE_DIR correto. Checklist requirements.md 16/16 concluídos, zero abertos, PASS, somente lido. Ignore Java existente suficiente; `.specify/extensions.yml` ausente antes/depois, sem hooks executáveis.
 
 ### Preparação mínima e seleção exclusiva
 
@@ -1258,7 +1258,7 @@ Conferência após atualização documental: & 'target/harness-validation/featur
 
 ## Checkpoint T025 — cobertura positiva US1.1–10 consolidada (2026-10-08)
 
-Executada exclusivamente T025; parada antes de T026. Raiz real `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`. Git inicial: seis arquivos rastreados modificados e 23 fontes não rastreados, índice vazio; T001–T024 [X], T025–T055 abertas. Skill speckit-implement aplicada somente ao escopo solicitado. Prerequisites `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`: código 0, FEATURE_DIR correto. Checklist requirements.md 16/16 concluídos, zero abertos, PASS, sem edição. Contexto: tasks/dependências, spec US1.1–10 e SC selecionados, contrato OpenAPI, plano/modelo/research/constituição e evidências anteriores. Ignore Java existente suficiente. `.specify/extensions.yml` ausente antes/depois; sem hooks executáveis.
+Executada exclusivamente T025; parada antes de T026. Raiz real `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`. Git inicial: seis arquivos rastreados modificados e 23 fontes não rastreados, índice vazio; T001–T024 [X], T025–T055 abertas. Skill speckit-implement aplicada somente ao escopo solicitado. Prerequisites `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`: código 0, FEATURE_DIR correto. Checklist requirements.md 16/16 concluídos, zero abertos, PASS, sem edição. Contexto: tasks/dependências, spec US1.1–10 e SC selecionados, contrato OpenAPI, plano/modelo/research/constituição e evidências anteriores. Ignore Java existente suficiente. `.specify/extensions.yml` ausente antes/depois; sem hooks executáveis.
 
 ### Seleção da fase e ajuste necessário ao contrato
 
@@ -1345,7 +1345,7 @@ Conferência após atualização documental: & 'target/harness-validation/featur
 
 ## Checkpoint de versionamento US1 — implementação positiva T011–T025 (2026-10-08)
 
-Fechamento solicitado para `feat: implement successful order registration`, sem repetir testes. Base conferida por Git: raiz `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD pai esperado `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`; status inicial com seis modificados rastreados e 23 arquivos novos, índice vazio. Conferência de tasks: T001–T025 [X] e T026–T055 abertas (30). Fundação T001–T010 já pertence ao HEAD pai; este checkpoint reúne somente o incremento acumulado da US1 e seus registros.
+Fechamento solicitado para `feat: implement successful order registration`, sem repetir testes. Base conferida por Git: raiz `%USERPROFILE%/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD pai esperado `ead6974f6c29c583a25c37cd4df5a91f0ce58bec`; status inicial com seis modificados rastreados e 23 arquivos novos, índice vazio. Conferência de tasks: T001–T025 [X] e T026–T055 abertas (30). Fundação T001–T010 já pertence ao HEAD pai; este checkpoint reúne somente o incremento acumulado da US1 e seus registros.
 
 ### Evidência existente conferida, sem nova execução
 
@@ -1420,7 +1420,7 @@ A primeira conferência BeforeStage retornou código 1 por incluir na busca a ta
 
 ## Checkpoint T026 — matriz de leitura MVC escrita e RED comportamental registrado (2026-10-08)
 
-Executada exclusivamente T026, com parada antes de T027. Raiz real `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`), Git inicialmente limpo e índice vazio. T025 concluída no checkpoint commitado; T026 aberta. Skill speckit-implement aplicada somente ao escopo solicitado, com T026/US2.1/2/7/13, pesquisa D3, contrato OpenAPI/README, plano/modelo/constituição e registros anteriores revisados. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`: código 0, FEATURE_DIR correto. Checklist requirements.md 16/16 concluídos, zero abertos, PASS, somente lido. Ignore Java existente suficiente. `.specify/extensions.yml` ausente antes/depois, sem hooks executáveis.
+Executada exclusivamente T026, com parada antes de T027. Raiz real `%USERPROFILE%/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`), Git inicialmente limpo e índice vazio. T025 concluída no checkpoint commitado; T026 aberta. Skill speckit-implement aplicada somente ao escopo solicitado, com T026/US2.1/2/7/13, pesquisa D3, contrato OpenAPI/README, plano/modelo/constituição e registros anteriores revisados. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`: código 0, FEATURE_DIR correto. Checklist requirements.md 16/16 concluídos, zero abertos, PASS, somente lido. Ignore Java existente suficiente. `.specify/extensions.yml` ausente antes/depois, sem hooks executáveis.
 
 ### Preparação de teste e preservação dos positivos
 
@@ -1480,7 +1480,7 @@ Conferência após atualização documental: & 'target/harness-validation/featur
 
 ## Checkpoint T027 — matriz de segurança real e guardas tardias escrita/executada (2026-10-08)
 
-Executada exclusivamente T027/US2.4–6, com parada antes de T028. Raiz real `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Status inicial: quickstart.md, tasks.md e OrderControllerTest.java modificados por T026; índice vazio, sem arquivos não rastreados. Essas alterações e as evidências históricas foram preservadas. Skill speckit-implement aplicada ao escopo solicitado; tarefa/dependências, US2, pesquisa D1/D2/D7/D8, plano, constituição e contrato OpenAPI/README conferidos. Pré-requisitos PowerShell retornaram FEATURE_DIR correto, código 0. Checklist requirements.md: 16 concluídos, zero abertos, PASS, somente leitura. Ignore Java existente suficiente; `.specify/extensions.yml` ausente, sem hooks executáveis.
+Executada exclusivamente T027/US2.4–6, com parada antes de T028. Raiz real `%USERPROFILE%/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Status inicial: quickstart.md, tasks.md e OrderControllerTest.java modificados por T026; índice vazio, sem arquivos não rastreados. Essas alterações e as evidências históricas foram preservadas. Skill speckit-implement aplicada ao escopo solicitado; tarefa/dependências, US2, pesquisa D1/D2/D7/D8, plano, constituição e contrato OpenAPI/README conferidos. Pré-requisitos PowerShell retornaram FEATURE_DIR correto, código 0. Checklist requirements.md: 16 concluídos, zero abertos, PASS, somente leitura. Ignore Java existente suficiente; `.specify/extensions.yml` ausente, sem hooks executáveis.
 
 ### Preparação e matriz de testes
 
@@ -1560,7 +1560,7 @@ Conferência final por `& 'target/harness-validation/feature-004-t027-2026-10-08
 
 ## Checkpoint T028 — rejeições e limites unitários do serviço escritos/executados (2026-10-08)
 
-Executada exclusivamente T028/US2.3/8/10–12, com parada antes de T029. Raiz real `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Status inicial: quickstart.md, tasks.md, OrderControllerTest.java e OrderSecurityIntegrationTest.java modificados pelas etapas T026/T027; índice vazio, nenhum arquivo não rastreado. Preservados integralmente os fontes e as evidências dessas etapas e os positivos anteriores. Skill speckit-implement aplicada somente ao escopo autorizado; T028/dependência T025, requisitos US2, contrato OpenAPI/README, modelo monetário, pesquisa D4/D6/D7, plano/constituição e registros anteriores revisados. Pré-requisitos PowerShell: código 0, FEATURE_DIR correto. Checklist requirements.md: 16/16 concluídos, zero abertos, PASS, somente leitura. Ignore Java existente suficiente; `.specify/extensions.yml` ausente antes/depois, sem hooks executáveis.
+Executada exclusivamente T028/US2.3/8/10–12, com parada antes de T029. Raiz real `%USERPROFILE%/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Status inicial: quickstart.md, tasks.md, OrderControllerTest.java e OrderSecurityIntegrationTest.java modificados pelas etapas T026/T027; índice vazio, nenhum arquivo não rastreado. Preservados integralmente os fontes e as evidências dessas etapas e os positivos anteriores. Skill speckit-implement aplicada somente ao escopo autorizado; T028/dependência T025, requisitos US2, contrato OpenAPI/README, modelo monetário, pesquisa D4/D6/D7, plano/constituição e registros anteriores revisados. Pré-requisitos PowerShell: código 0, FEATURE_DIR correto. Checklist requirements.md: 16/16 concluídos, zero abertos, PASS, somente leitura. Ignore Java existente suficiente; `.specify/extensions.yml` ausente antes/depois, sem hooks executáveis.
 
 ### Preparação compilável e fronteira da prova
 
@@ -1623,7 +1623,7 @@ Conferência documental final: & 'target/harness-validation/feature-004-t028-202
 
 ## Checkpoint T029 — falha SQL tardia e leitura independente de rollback (2026-10-08)
 
-Executada exclusivamente T029, com parada antes de T030. Raiz real `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Status inicial: quickstart.md, tasks.md, OrderControllerTest.java, OrderSecurityIntegrationTest.java e OrderServiceTest.java modificados por T026–T028; índice vazio, nenhum arquivo não rastreado. Preservados integralmente esses fontes, positivos e evidências anteriores. Skill speckit-implement aplicada somente ao escopo autorizado; T029/dependência T025, US2, pesquisa D6/D8, modelo, plano/constituição, contrato OpenAPI e procedimentos do quickstart conferidos. Pré-requisitos PowerShell: código 0, FEATURE_DIR correto. Checklist requirements.md 16/16 concluídos, zero abertos, PASS, somente leitura. Ignore Java existente suficiente; `.specify/extensions.yml` ausente antes/depois, sem hooks executáveis.
+Executada exclusivamente T029, com parada antes de T030. Raiz real `%USERPROFILE%/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Status inicial: quickstart.md, tasks.md, OrderControllerTest.java, OrderSecurityIntegrationTest.java e OrderServiceTest.java modificados por T026–T028; índice vazio, nenhum arquivo não rastreado. Preservados integralmente esses fontes, positivos e evidências anteriores. Skill speckit-implement aplicada somente ao escopo autorizado; T029/dependência T025, US2, pesquisa D6/D8, modelo, plano/constituição, contrato OpenAPI e procedimentos do quickstart conferidos. Pré-requisitos PowerShell: código 0, FEATURE_DIR correto. Checklist requirements.md 16/16 concluídos, zero abertos, PASS, somente leitura. Ignore Java existente suficiente; `.specify/extensions.yml` ausente antes/depois, sem hooks executáveis.
 
 ### Preparação e observação de SQL real
 
@@ -1704,7 +1704,7 @@ Conferência final documental por & 'target/harness-validation/feature-004-t029-
 
 ## Checkpoint T030 — falha de processamento após saveAndFlush real (2026-10-08)
 
-Executada exclusivamente T030, dependente de T029, com parada antes de T031. Raiz confirmada `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Status inicial/final contém as modificações anteriores em quickstart.md, tasks.md, OrderControllerTest.java, OrderSecurityIntegrationTest.java e OrderServiceTest.java, além de OrderRollbackIntegrationTest.java não rastreado desde T029. Índice vazio. Nenhuma alteração anterior descartada ou incluída no stage. Skill speckit-implement aplicada somente ao pedido; T030, dependência T029, US2.9/FR-012/SC-004, plano, pesquisa D6/D8, modelo, constituição, contrato e histórico conferidos. Pré-requisitos da feature: código 0, diretório correto. Checklist requirements.md: 16/16, zero abertos, PASS, somente leitura. Ignore Java existente suficiente; `.specify/extensions.yml` ausente, sem hooks executáveis.
+Executada exclusivamente T030, dependente de T029, com parada antes de T031. Raiz confirmada `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Status inicial/final contém as modificações anteriores em quickstart.md, tasks.md, OrderControllerTest.java, OrderSecurityIntegrationTest.java e OrderServiceTest.java, além de OrderRollbackIntegrationTest.java não rastreado desde T029. Índice vazio. Nenhuma alteração anterior descartada ou incluída no stage. Skill speckit-implement aplicada somente ao pedido; T030, dependência T029, US2.9/FR-012/SC-004, plano, pesquisa D6/D8, modelo, constituição, contrato e histórico conferidos. Pré-requisitos da feature: código 0, diretório correto. Checklist requirements.md: 16/16, zero abertos, PASS, somente leitura. Ignore Java existente suficiente; `.specify/extensions.yml` ausente, sem hooks executáveis.
 
 ### Preparação exclusiva de teste e preservação de T029
 
@@ -1779,7 +1779,7 @@ Conferência final documental por `& 'target/harness-validation/feature-004-t030
 
 ## Checkpoint T031 — beforeCommit após corpo real produzir o DTO (2026-10-08)
 
-Executada exclusivamente T031, dependência T030 concluída e evidenciada, com parada antes de T032. Raiz real `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Status inicial: quickstart.md, tasks.md, OrderControllerTest.java, OrderSecurityIntegrationTest.java e OrderServiceTest.java modificados anteriormente; OrderRollbackIntegrationTest.java não rastreado desde T029. Índice vazio. Preservadas alterações e evidências de T026–T030. Skill speckit-implement aplicada somente ao pedido; T031/US2.9/FR-012/SC-004, plano, pesquisa D6/D8, modelo, constituição, contrato e histórico revisados. Pré-requisitos PowerShell: código 0, FEATURE_DIR correto. Checklist requirements.md: 16/16 concluídos, zero abertos, PASS, somente leitura. Ignore Java existente suficiente; `.specify/extensions.yml` ausente, sem hooks executáveis.
+Executada exclusivamente T031, dependência T030 concluída e evidenciada, com parada antes de T032. Raiz real `%USERPROFILE%/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Status inicial: quickstart.md, tasks.md, OrderControllerTest.java, OrderSecurityIntegrationTest.java e OrderServiceTest.java modificados anteriormente; OrderRollbackIntegrationTest.java não rastreado desde T029. Índice vazio. Preservadas alterações e evidências de T026–T030. Skill speckit-implement aplicada somente ao pedido; T031/US2.9/FR-012/SC-004, plano, pesquisa D6/D8, modelo, constituição, contrato e histórico revisados. Pré-requisitos PowerShell: código 0, FEATURE_DIR correto. Checklist requirements.md: 16/16 concluídos, zero abertos, PASS, somente leitura. Ignore Java existente suficiente; `.specify/extensions.yml` ausente, sem hooks executáveis.
 
 ### Instrumentação somente de teste e fronteira do proxy
 
@@ -1851,7 +1851,7 @@ Conferência final documental por `& 'target/harness-validation/feature-004-t031
 
 ## Checkpoint T032 — execução serial consolidada de T026–T031 (2026-10-08)
 
-Executada exclusivamente T032, com parada antes de T033. Raiz real `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Status inicial/final mantém quickstart.md, tasks.md, OrderControllerTest.java, OrderSecurityIntegrationTest.java e OrderServiceTest.java modificados anteriormente, mais OrderRollbackIntegrationTest.java não rastreado desde T029. Índice vazio. T026–T031, fontes, assertivas e evidências preservados. Skill speckit-implement aplicada somente ao pedido; T032/dependências, US2, plano, pesquisa D6/D8, modelo, constituição, contrato e histórico conferidos. Pré-requisitos PowerShell: código 0, FEATURE_DIR correto. Checklist requirements.md 16/16 concluídos, zero abertos, PASS, somente leitura. Ignore Java existente suficiente; `.specify/extensions.yml` ausente, sem hooks executáveis.
+Executada exclusivamente T032, com parada antes de T033. Raiz real `%USERPROFILE%/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Status inicial/final mantém quickstart.md, tasks.md, OrderControllerTest.java, OrderSecurityIntegrationTest.java e OrderServiceTest.java modificados anteriormente, mais OrderRollbackIntegrationTest.java não rastreado desde T029. Índice vazio. T026–T031, fontes, assertivas e evidências preservados. Skill speckit-implement aplicada somente ao pedido; T032/dependências, US2, plano, pesquisa D6/D8, modelo, constituição, contrato e histórico conferidos. Pré-requisitos PowerShell: código 0, FEATURE_DIR correto. Checklist requirements.md 16/16 concluídos, zero abertos, PASS, somente leitura. Ignore Java existente suficiente; `.specify/extensions.yml` ausente, sem hooks executáveis.
 
 ### Comando e escopo efetivamente executados
 
@@ -1929,7 +1929,7 @@ Conferência final documental por `& 'target/harness-validation/feature-004-t032
 
 ## T033 — leitura estrita e Bean Validation de pedidos — 2026-10-08
 
-Execução exclusivamente de T033, após T032; parada antes de T034. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD inicial/final `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Conferidos por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`. Estado inicial: quickstart/tasks e OrderControllerTest/OrderSecurityIntegrationTest/OrderServiceTest modificados, OrderRollbackIntegrationTest não rastreado. Essas alterações de T026–T032 foram preservadas; não houve stage/commit/push/troca de branch.
+Execução exclusivamente de T033, após T032; parada antes de T034. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD inicial/final `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Conferidos por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`. Estado inicial: quickstart/tasks e OrderControllerTest/OrderSecurityIntegrationTest/OrderServiceTest modificados, OrderRollbackIntegrationTest não rastreado. Essas alterações de T026–T032 foram preservadas; não houve stage/commit/push/troca de branch.
 
 Skill `speckit-implement` aplicada apenas ao escopo autorizado. Pré-requisitos identificam Feature 004; requirements.md com 16/16 itens concluídos, zero abertos. Consultados constituição, plano, T033/dependências, D3/D4 de research, modelo, contrato e testes existentes. `.specify/extensions.yml` ausente, sem hooks a executar. `.gitignore` existente cobre target/ e artefatos Java; preservado. A execução RED histórica de T032 permanece registrada acima, sem repetição de outros alvos nesta tarefa.
 
@@ -1987,7 +1987,7 @@ Conferência final por `& 'target/harness-validation/feature-004-t033-2026-10-08
 
 ## T034 — rejeições de negócio e valores exatos no serviço — 2026-10-08
 
-Executada exclusivamente T034, após T033, com parada antes de T035. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD inicial/final `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Conferidos `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`. Estado inicial: sete rastreados modificados (quickstart/tasks, dois DTOs de entrada e três testes) e duas não rastreadas (OrderRequestJsonConfig e OrderRollbackIntegrationTest), todos preservados fora dos acréscimos autorizados nos documentos.
+Executada exclusivamente T034, após T033, com parada antes de T035. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD inicial/final `0344dc0199fd8135f98e852e7d6fedc06b124d9a` (`feat: implement successful order registration`). Conferidos `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`. Estado inicial: sete rastreados modificados (quickstart/tasks, dois DTOs de entrada e três testes) e duas não rastreadas (OrderRequestJsonConfig e OrderRollbackIntegrationTest), todos preservados fora dos acréscimos autorizados nos documentos.
 
 Skill `speckit-implement` aplicada ao escopo solicitado. Pré-requisitos confirmam Feature 004; checklist requirements.md: 16/16 concluídos, zero abertos, PASS. Consultados T034/dependências T033/T028, spec FR-004/005/008/012/014, plano/constituição já revisados, research D3/D4/D6, modelo, contrato e OrderServiceTest integralmente. `.specify/extensions.yml` ausente, sem hooks; ignore existente cobre target/ e artefatos Java, sem alteração.
 
@@ -2054,7 +2054,7 @@ Conferência final por `& 'target/harness-validation/feature-004-t034-2026-10-08
 
 ## T035 — validação JWT estrita da operação — 2026-10-09
 
-Executada exclusivamente T035; parada antes de T036. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD inicial/final `0344dc0199fd8135f98e852e7d6fedc06b124d9a`, conferidos com os quatro comandos Git solicitados. Alterações locais e evidências T026–T034 preservadas. A implementação estrita do converter, sua injeção de Clock em SecurityConfig, os testes unitários ampliados e a observação T035_SERVICE já estavam presentes no início desta retomada. A captura preexistente `target/harness-validation/feature-004-t035-2026-10-08/` foi preservada como execução anterior, sem reatribuir seus resultados à execução atual.
+Executada exclusivamente T035; parada antes de T036. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD inicial/final `0344dc0199fd8135f98e852e7d6fedc06b124d9a`, conferidos com os quatro comandos Git solicitados. Alterações locais e evidências T026–T034 preservadas. A implementação estrita do converter, sua injeção de Clock em SecurityConfig, os testes unitários ampliados e a observação T035_SERVICE já estavam presentes no início desta retomada. A captura preexistente `target/harness-validation/feature-004-t035-2026-10-08/` foi preservada como execução anterior, sem reatribuir seus resultados à execução atual.
 
 Skill speckit-implement aplicada somente a esta task; pré-requisitos identificaram a Feature 004 e requirements.md apresentou 16/16 marcados, zero pendentes. Consultados task/dependências T034/T027, constituição, spec, plano, pesquisa D1/D2/D7/D8, modelo, contratos e harness. Ignore Java existente suficiente. `.specify/extensions.yml` ausente antes/depois, sem hooks executáveis.
 
@@ -2095,7 +2095,7 @@ Nesta retomada, alterados somente OrderSecurityChainTest (preparação do Clock)
 
 ## T035 — complemento: duas classes completas, serialmente — 2026-10-09
 
-Após o checkpoint anterior, executadas exclusivamente as duas classes solicitadas, nesta ordem: OrderJwtAuthenticationConverterTest e OrderSecurityIntegrationTest. A segunda foi executada completa, sem filtro de métodos. Estas execuções complementam o registro anterior; não o substituem nem reatribuem seus resultados. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido` e HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` reconfirmados com git rev-parse --show-toplevel, git branch --show-current, git rev-parse HEAD e git status --short. Sem troca de branch, stage, commit, push ou merge.
+Após o checkpoint anterior, executadas exclusivamente as duas classes solicitadas, nesta ordem: OrderJwtAuthenticationConverterTest e OrderSecurityIntegrationTest. A segunda foi executada completa, sem filtro de métodos. Estas execuções complementam o registro anterior; não o substituem nem reatribuem seus resultados. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido` e HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` reconfirmados com git rev-parse --show-toplevel, git branch --show-current, git rev-parse HEAD e git status --short. Sem troca de branch, stage, commit, push ou merge.
 
 ### Comandos e resultados atuais
 
@@ -2152,7 +2152,7 @@ Alterado somente este quickstart por acréscimo. Prefixo anterior preservado byt
 
 ## T036 — guardas transacionais de identidade e perfis — 2026-10-09
 
-Escopo autorizado exclusivamente T036, com parada antes de T037. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido` e HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` confirmados com `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`. Entrada: 12 arquivos rastreados modificados e quatro não rastreados; índice vazio. Alterações anteriores preservadas. Skill speckit-implement aplicada ao escopo restrito; prerequisites apontam Feature 004, checklist requirements.md com 16/16 marcados e zero abertos. `.specify/extensions.yml` ausente, sem hooks.
+Escopo autorizado exclusivamente T036, com parada antes de T037. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido` e HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` confirmados com `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`. Entrada: 12 arquivos rastreados modificados e quatro não rastreados; índice vazio. Alterações anteriores preservadas. Skill speckit-implement aplicada ao escopo restrito; prerequisites apontam Feature 004, checklist requirements.md com 16/16 marcados e zero abertos. `.specify/extensions.yml` ausente, sem hooks.
 
 ### Gate de T035: consulta histórica, sem repetir a execução
 
@@ -2237,7 +2237,7 @@ Conferidos 55 IDs únicos: T001–T036 [X] (36), T037–T055 abertas (19). Pós-
 
 ## T037 — adaptadores de erros dos filtros de pedidos — 2026-10-09
 
-Retomada exclusivamente de T037 após a auditoria da interrupção elétrica, com parada antes de T038. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido` e HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` confirmados inicialmente e no fechamento. Entrada: 12 arquivos rastreados modificados, quatro não rastreados e índice vazio; trabalho anterior de T001–T036 preservado. O diff total contra HEAD inclui esse trabalho anterior e não representa somente T037.
+Retomada exclusivamente de T037 após a auditoria da interrupção elétrica, com parada antes de T038. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido` e HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` confirmados inicialmente e no fechamento. Entrada: 12 arquivos rastreados modificados, quatro não rastreados e índice vazio; trabalho anterior de T001–T036 preservado. O diff total contra HEAD inclui esse trabalho anterior e não representa somente T037.
 
 Skill speckit-implement aplicada ao escopo autorizado. `.specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks` concluiu com código 0, FEATURE_DIR absoluto desta feature e os artefatos de planejamento disponíveis. Checklist requirements.md conferido somente em leitura: 16/16 marcados, zero abertos. Constituição, tarefas, plano, pesquisa, modelo, contrato e registros pertinentes do quickstart consultados. Git/ignores verificados: target, classes, JARs, build e artefatos locais já cobertos; nenhuma alteração de ignore necessária. `.specify/extensions.yml` ausente antes e depois, sem hooks before_implement/after_implement.
 
@@ -2305,7 +2305,7 @@ Raiz/branch/HEAD finais mantidos; git status --short: 12 rastreados modificados 
 
 ## T038 — tradução dos erros MVC de pedidos — 2026-10-09
 
-Execução exclusivamente de T038, com parada antes de T039. Skill speckit-implement aplicada ao escopo autorizado. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido` e HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` confirmados na entrada. Git inicial: 12 rastreados modificados, seis não rastreados, índice vazio; T001–T037 [X], T038–T055 abertas. O diff total contra HEAD inclui as alterações anteriores e não identifica isoladamente o trabalho de T038.
+Execução exclusivamente de T038, com parada antes de T039. Skill speckit-implement aplicada ao escopo autorizado. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido` e HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` confirmados na entrada. Git inicial: 12 rastreados modificados, seis não rastreados, índice vazio; T001–T037 [X], T038–T055 abertas. O diff total contra HEAD inclui as alterações anteriores e não identifica isoladamente o trabalho de T038.
 
 Pré-requisitos do Spec Kit executados com `-Json -RequireTasks -IncludeTasks`: código 0, FEATURE_DIR absoluto desta feature. Checklist requirements.md conferido somente em leitura: 16/16 marcados, zero abertos. T038/dependências, contrato, handlers, implementação e evidências existentes consultados; constituição e artefatos de planejamento preservados. Ignores existentes suficientes; nenhuma alteração de configuração de ignore. Ausência de `.specify/extensions.yml` confirmada antes e depois, sem hooks de implementação.
 
@@ -2378,7 +2378,7 @@ Raiz/branch/HEAD finais iguais aos de entrada; `git status --short` final: 14 ra
 
 **Correção dispensada por condição: atomicidade já comprovada**.
 
-Executada exclusivamente a avaliação de T039, com parada antes de T040. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` confirmados. Entrada: 14 rastreados modificados, seis não rastreados, índice vazio; T001–T038 [X], T039–T055 abertas. Skill speckit-implement aplicada ao escopo autorizado; pré-requisitos PowerShell `-Json -RequireTasks -IncludeTasks` concluídos com código 0 e FEATURE_DIR correto; checklist requirements.md 16/16 marcados, zero abertos, somente leitura. Ignores existentes suficientes. `.specify/extensions.yml` ausente antes/depois, sem hooks.
+Executada exclusivamente a avaliação de T039, com parada antes de T040. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` confirmados. Entrada: 14 rastreados modificados, seis não rastreados, índice vazio; T001–T038 [X], T039–T055 abertas. Skill speckit-implement aplicada ao escopo autorizado; pré-requisitos PowerShell `-Json -RequireTasks -IncludeTasks` concluídos com código 0 e FEATURE_DIR correto; checklist requirements.md 16/16 marcados, zero abertos, somente leitura. Ignores existentes suficientes. `.specify/extensions.yml` ausente antes/depois, sem hooks.
 
 ### Condição, código e provas existentes
 
@@ -2427,7 +2427,7 @@ T001–T039 [X] (39), **T040–T055 abertas (16)**; somente T039 marcada nesta e
 
 **Seis classes GREEN; T040 permanece aberta por lacuna de cobertura no complemento de precedência.** Nenhuma alteração de produção ou testes foi feita para ampliar o escopo ou fabricar aprovação. Parada antes de T041.
 
-Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido` e HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` confirmados inicialmente e no fechamento. Entrada: 14 rastreados modificados, seis não rastreados, índice vazio; T001–T039 [X], T040–T055 abertas. O diff contra HEAD inclui trabalho anterior e não representa somente esta etapa.
+Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido` e HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` confirmados inicialmente e no fechamento. Entrada: 14 rastreados modificados, seis não rastreados, índice vazio; T001–T039 [X], T040–T055 abertas. O diff contra HEAD inclui trabalho anterior e não representa somente esta etapa.
 
 Skill speckit-implement aplicada exclusivamente a T040. Pré-requisitos PowerShell `-Json -RequireTasks -IncludeTasks` concluídos com código 0 e FEATURE_DIR absoluto correto; requirements.md 16/16 marcados, zero abertos, somente leitura. T040/dependência T039, US2.1–13, complementos do quickstart, contrato, fontes e decisões pertinentes de plano/pesquisa/modelo/constituição conferidos. Ignores existentes suficientes; `.specify/extensions.yml` ausente antes/depois, sem hooks de implementação.
 
@@ -2521,7 +2521,7 @@ Diff incremental documental revisado; `git -c core.safecrlf=false diff --check`:
 
 **Lacuna fechada, execução GREEN e T040 [X]. Parada antes de T041.** Este complemento atualiza a decisão histórica imediatamente acima, sem apagar a execução anterior de 311 testes ou seus limites. Não houve alteração de produção.
 
-Entrada confirmada: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a`; 14 rastreados modificados, seis não rastreados, índice vazio. T001–T039 [X], T040–T055 abertas na entrada. Skill speckit-implement aplicada somente à lacuna autorizada; pré-requisitos concluídos com código 0, feature correta e checklist requirements.md 16/16, somente leitura. T040, contrato e matriz anterior conferidos. Não executadas tarefas posteriores.
+Entrada confirmada: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a`; 14 rastreados modificados, seis não rastreados, índice vazio. T001–T039 [X], T040–T055 abertas na entrada. Skill speckit-implement aplicada somente à lacuna autorizada; pré-requisitos concluídos com código 0, feature correta e checklist requirements.md 16/16, somente leitura. T040, contrato e matriz anterior conferidos. Não executadas tarefas posteriores.
 
 ### Ampliação integrada e preservação dos casos anteriores
 
@@ -2584,7 +2584,7 @@ Diff incremental dos três arquivos revisado; `git -c core.safecrlf=false diff -
 
 ### Base, escopo e gate histórico de T040
 
-Confirmados raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` e status: 14 rastreados modificados, seis não rastreados, índice vazio. Entrada T001–T040 [X], T041–T055 abertas. Skill speckit-implement aplicada exclusivamente a T041; check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks concluído com código 0/FEATURE_DIR correto; checklist requirements.md 16/16, zero abertos, somente leitura. Ignores existentes suficientes; extensão de hooks ausente antes/depois. Conferidos T041/dependência T040, spec, contrato README/OpenAPI, plano, pesquisa, modelo, constituição e complementos do quickstart.
+Confirmados raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a` e status: 14 rastreados modificados, seis não rastreados, índice vazio. Entrada T001–T040 [X], T041–T055 abertas. Skill speckit-implement aplicada exclusivamente a T041; check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks concluído com código 0/FEATURE_DIR correto; checklist requirements.md 16/16, zero abertos, somente leitura. Ignores existentes suficientes; extensão de hooks ausente antes/depois. Conferidos T041/dependência T040, spec, contrato README/OpenAPI, plano, pesquisa, modelo, constituição e complementos do quickstart.
 
 Usados os **411 testes consolidados de T040**, uma última execução relevante por classe: OrderControllerTest 141, OrderSecurityIntegrationTest 185, OrderServiceTest 42, OrderRollbackIntegrationTest 9, OrderRepositoryTest 23 e UserAccountRoleRepositoryTest 11. Resultados, exit codes, XMLs e contagens conferem. Incluído o complemento de segurança de 100 combinações: JSON bem formado com items vazio/quantity zero, 92 respostas 401, quatro 403 e quatro 500, dois paths, envelope/challenge exatos e zero serviço/escrita. Não somados novamente os 85 casos antigos de segurança. [Gate das seis classes e reports selecionados](../../target/harness-validation/feature-004-t041-2026-10-09-182300/t040-gate.json).
 
@@ -2678,7 +2678,7 @@ Diff incremental documental e whitespace conferidos, inclusive os seis não rast
 
 ## T041 — conclusão após correção exclusiva da preparação de login (2026-10-10)
 
-Solicitação autoriza concluir somente T041 da Feature 004 e parar antes de T042. Raiz reconfirmada pelos quatro comandos `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a`. Estado inicial: 14 rastreados modificados, seis não rastreados, índice vazio. Prerequisites executado com `& .specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`, exit 0, FEATURE_DIR correto. Checklist requirements.md 16/16, zero abertos, somente leitura. Constituição, spec, T040/T041/checkpoint/dependências, plano, pesquisa, modelo e contratos consultados. Ignores existentes suficientes; `.specify/extensions.yml` ausente antes e depois, sem hooks executáveis.
+Solicitação autoriza concluir somente T041 da Feature 004 e parar antes de T042. Raiz reconfirmada pelos quatro comandos `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `0344dc0199fd8135f98e852e7d6fedc06b124d9a`. Estado inicial: 14 rastreados modificados, seis não rastreados, índice vazio. Prerequisites executado com `& .specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`, exit 0, FEATURE_DIR correto. Checklist requirements.md 16/16, zero abertos, somente leitura. Constituição, spec, T040/T041/checkpoint/dependências, plano, pesquisa, modelo e contratos consultados. Ignores existentes suficientes; `.specify/extensions.yml` ausente antes e depois, sem hooks executáveis.
 
 ### Causa confirmada e correção mínima
 
@@ -2733,7 +2733,7 @@ Diff incremental, links do acréscimo, conteúdo dos arquivos de evidência novo
 
 ## T042 — regressão pública do catálogo com Bearer inválido irrelevante (2026-10-10)
 
-Executada exclusivamente T042; parada antes de T043. Raiz, branch real, HEAD e status confirmados com `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: `C:/Users/ronal/dscommerce-speckit`, `004-registrar-pedido`, `73d3398965b25027d393202a2c5a984984abd0ca`, working tree inicialmente limpo e índice vazio. T041 concluída como dependência; suas 133 aprovações e as 411 de T040 permanecem históricas, sem repetição.
+Executada exclusivamente T042; parada antes de T043. Raiz, branch real, HEAD e status confirmados com `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: `%USERPROFILE%/dscommerce-speckit`, `004-registrar-pedido`, `73d3398965b25027d393202a2c5a984984abd0ca`, working tree inicialmente limpo e índice vazio. T041 concluída como dependência; suas 133 aprovações e as 411 de T040 permanecem históricas, sem repetição.
 
 Skill speckit-implement aplicada no escopo autorizado. `& .specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks` executado com exit 0, FEATURE_DIR correto; checklist requirements.md 16/16, zero abertos, somente leitura. Conferidos T042, US3.1, FR-015, SC-006, spec/contrato OpenAPI da Feature 001, plano/decisões/modelo/constituição e procedimentos do quickstart. Ignores existentes suficientes; `.specify/extensions.yml` ausente antes/depois, sem hooks executáveis.
 
@@ -2796,7 +2796,7 @@ Diff dos quatro arquivos revisado; `git diff --check` executado com exit 0, sem 
 
 ## T043 — regressão pública dos detalhes com Bearer inválido irrelevante (2026-10-10)
 
-Executada exclusivamente T043; parada antes de T044. Conferidos `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `73d3398965b25027d393202a2c5a984984abd0ca`. Estado inicial: quatro rastreados modificados de T042 (PublicCatalogSecurityIntegrationTest.java, ProductControllerTest.java, quickstart.md e tasks.md), nenhum não rastreado e índice vazio. Essas alterações foram preservadas. T041 concluída satisfaz a dependência de T043; as 411 aprovações de T040, 133 de T041 e 44 selecionadas de T042 são evidências anteriores, sem nova execução nesta etapa.
+Executada exclusivamente T043; parada antes de T044. Conferidos `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `73d3398965b25027d393202a2c5a984984abd0ca`. Estado inicial: quatro rastreados modificados de T042 (PublicCatalogSecurityIntegrationTest.java, ProductControllerTest.java, quickstart.md e tasks.md), nenhum não rastreado e índice vazio. Essas alterações foram preservadas. T041 concluída satisfaz a dependência de T043; as 411 aprovações de T040, 133 de T041 e 44 selecionadas de T042 são evidências anteriores, sem nova execução nesta etapa.
 
 Skill speckit-implement aplicada somente a T043. `powershell.exe -NoProfile -File .specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks` executado com exit 0 e FEATURE_DIR correto; checklist requirements.md conferido somente para leitura: 16/16, zero abertos. `.specify/extensions.yml` ausente antes/depois, sem hooks executáveis; ignores Java existentes suficientes. Consultados T043/US3.2/FR-015/SC-006 e os artefatos da Feature 002 (spec, plan, research, data-model, tasks, quickstart e contracts/product-detail-openapi.yaml), além das decisões/modelo/contratos da Feature 004, constituição e implementação atual de detalhe/segurança/mapeamento.
 
@@ -2846,7 +2846,7 @@ Diff incremental e acumulado revisados; `git diff --check` com exit 0, sem erros
 
 ## T044 — preservação do login e revisão de evidências por camada (2026-10-10)
 
-Executada exclusivamente T044; parada antes de T045. Confirmados raiz/branch real/HEAD/status por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: `C:/Users/ronal/dscommerce-speckit`, `004-registrar-pedido`, `73d3398965b25027d393202a2c5a984984abd0ca`. Inicialmente cinco rastreados modificados de T042–T043, nenhum não rastreado e índice vazio. Todas essas alterações preservadas; nenhuma classe aprovada em T042–T043 foi repetida.
+Executada exclusivamente T044; parada antes de T045. Confirmados raiz/branch real/HEAD/status por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: `%USERPROFILE%/dscommerce-speckit`, `004-registrar-pedido`, `73d3398965b25027d393202a2c5a984984abd0ca`. Inicialmente cinco rastreados modificados de T042–T043, nenhum não rastreado e índice vazio. Todas essas alterações preservadas; nenhuma classe aprovada em T042–T043 foi repetida.
 
 Skill speckit-implement aplicada no escopo delimitado. `powershell.exe -NoProfile -File .specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks` executado com exit 0 e FEATURE_DIR correto; checklist requirements.md 16/16, zero abertos, sem edição. `.specify/extensions.yml` ausente antes/depois; nenhum hook executável. Ignores Java existentes suficientes. Revisados T044/dependência T041, US3.3/FR-015/SC-006, contrato login-openapi.yaml e spec/modelo/plano/pesquisa/quickstart da Feature 003, além das decisões da Feature 004, código de login/Jackson/segurança/JWT e evidências arquivadas pertinentes. Procedimentos antigos `mvn test`/curl do quickstart 003 não foram executados nem reclassificados como Wrapper atual.
 
@@ -2904,7 +2904,7 @@ Raiz/branch/HEAD mantidos. Git final: **seis rastreados modificados, nenhum não
 
 ## Execução delimitada de T045 — H2, advice, JWT e BCrypt (2026-10-10)
 
-Escopo autorizado: exclusivamente T045, sem iniciar T046. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `73d3398965b25027d393202a2c5a984984abd0ca`. Estado inicial: seis rastreados modificados de T042–T044, nenhum não rastreado e índice vazio. Preservadas essas alterações e suas evidências; snapshot SHA-256 dos 156 rastreados e cópia dos reports Surefire anteriores feitos antes da edição/execução. [Git inicial](../../target/harness-validation/feature-004-t045-2026-10-10/git-before.json).
+Escopo autorizado: exclusivamente T045, sem iniciar T046. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `73d3398965b25027d393202a2c5a984984abd0ca`. Estado inicial: seis rastreados modificados de T042–T044, nenhum não rastreado e índice vazio. Preservadas essas alterações e suas evidências; snapshot SHA-256 dos 156 rastreados e cópia dos reports Surefire anteriores feitos antes da edição/execução. [Git inicial](../../target/harness-validation/feature-004-t045-2026-10-10/git-before.json).
 
 Skill speckit-implement aplicada somente a T045. Prerequisitos PowerShell `check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`: exit 0, FEATURE_DIR correto. Checklist requirements.md 16/16, zero abertos, sem edição. Conferidos T045/dependência T041, US3.3/4, FR-015, SC-006, plano/pesquisa/modelo e contratos anteriores products-openapi.yaml, product-detail-openapi.yaml e login-openapi.yaml; preservado o contrato de pedidos. Ignores Java suficientes; `.specify/extensions.yml` ausente antes/depois, sem hooks executáveis.
 
@@ -2967,7 +2967,7 @@ Raiz/branch/HEAD mantidos. Git final: **oito rastreados modificados, nenhum não
 
 ## Execução delimitada de T046 — jornadas públicas após pedidos rejeitados (2026-10-10)
 
-Exclusivamente T046, parada antes de T047. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `73d3398965b25027d393202a2c5a984984abd0ca`. Estado inicial: oito rastreados modificados de T042–T045, nenhum não rastreado, índice vazio. Todas as alterações e evidências anteriores preservadas. Snapshot SHA-256 dos 156 rastreados, cópia integral dos reports Surefire anteriores e cópias dos documentos feitas antes da edição/execução; fontes e teste novo também capturados imediatamente antes do Maven. [Git inicial](../../target/harness-validation/feature-004-t046-2026-10-10/git-before.json).
+Exclusivamente T046, parada antes de T047. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `73d3398965b25027d393202a2c5a984984abd0ca`. Estado inicial: oito rastreados modificados de T042–T045, nenhum não rastreado, índice vazio. Todas as alterações e evidências anteriores preservadas. Snapshot SHA-256 dos 156 rastreados, cópia integral dos reports Surefire anteriores e cópias dos documentos feitas antes da edição/execução; fontes e teste novo também capturados imediatamente antes do Maven. [Git inicial](../../target/harness-validation/feature-004-t046-2026-10-10/git-before.json).
 
 Skill speckit-implement aplicada no escopo autorizado. Prerequisitos `powershell.exe -NoProfile -File .specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`: exit 0, FEATURE_DIR correto. Checklist requirements.md 16/16, zero abertos, sem alteração. Revisados T046/dependências T042–T045, US3.4, FR-012/015, SC-004/006, desenho/modelo/pesquisa, contratos orders-openapi.yaml e anteriores de catálogo/detalhes/login, infraestrutura existente e evidências de rollback. Ignores Java suficientes. `.specify/extensions.yml` ausente antes/depois, sem hooks executáveis.
 
@@ -3035,7 +3035,7 @@ Raiz/branch/HEAD mantidos. Estado final: **oito rastreados modificados anteriore
 
 ## Execução T047 — bateria explícita e serial de regressões (2026-10-10)
 
-Exclusivamente T047, parada antes de T048. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `73d3398965b25027d393202a2c5a984984abd0ca`. Confirmados pelo Git antes da execução: oito arquivos rastreados modificados e OrderPublicRegressionIntegrationTest.java não rastreado, todos de T042–T046; índice vazio. Nenhuma alteração de produção, testes, seed, segurança, JWT, encoder ou configuração nesta etapa. Checklist de requisitos: 16/16 marcada, nenhuma pendência. [Git inicial e inventário](../../target/harness-validation/feature-004-t047-2026-10-10/git-before.json).
+Exclusivamente T047, parada antes de T048. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `73d3398965b25027d393202a2c5a984984abd0ca`. Confirmados pelo Git antes da execução: oito arquivos rastreados modificados e OrderPublicRegressionIntegrationTest.java não rastreado, todos de T042–T046; índice vazio. Nenhuma alteração de produção, testes, seed, segurança, JWT, encoder ou configuração nesta etapa. Checklist de requisitos: 16/16 marcada, nenhuma pendência. [Git inicial e inventário](../../target/harness-validation/feature-004-t047-2026-10-10/git-before.json).
 
 ### Seleção confirmada, sem duplicatas
 
@@ -3150,7 +3150,7 @@ Raiz/branch/HEAD mantidos. Git final: oito rastreados modificados e um não rast
 
 ## Execução T048 — expectativas de Clock e overflow alinhadas (2026-10-10)
 
-Exclusivamente T048, parada antes de T049. O usuário autorizou explicitamente acrescentar os dois alvos que falharam em T047: OrderTestSupportTest e OrderServiceContextTest. Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `73d3398965b25027d393202a2c5a984984abd0ca`. Git inicial: oito rastreados modificados de T042–T047, teste novo de T046 não rastreado e índice vazio. Checklist 16/16, nenhuma pendência; script de pré-requisitos exit 0 e feature correta. Snapshot dos 157 arquivos do inventário, cópias dos dois testes/documentos, 700 arquivos de evidências T042–T047 hashados e 74 reports Surefire anteriores arquivados antes de editar. [Estado inicial](../../target/harness-validation/feature-004-t048-2026-10-10/git-before.json).
+Exclusivamente T048, parada antes de T049. O usuário autorizou explicitamente acrescentar os dois alvos que falharam em T047: OrderTestSupportTest e OrderServiceContextTest. Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `73d3398965b25027d393202a2c5a984984abd0ca`. Git inicial: oito rastreados modificados de T042–T047, teste novo de T046 não rastreado e índice vazio. Checklist 16/16, nenhuma pendência; script de pré-requisitos exit 0 e feature correta. Snapshot dos 157 arquivos do inventário, cópias dos dois testes/documentos, 700 arquivos de evidências T042–T047 hashados e 74 reports Surefire anteriores arquivados antes de editar. [Estado inicial](../../target/harness-validation/feature-004-t048-2026-10-10/git-before.json).
 
 ### Causas confirmadas antes das alterações
 
@@ -3204,7 +3204,7 @@ Raiz/branch/HEAD mantidos. Estado final: **dez rastreados modificados, um não r
 
 ## Checkpoint T049 — revisão de preservação US3/FR-015/SC-006 (2026-10-10)
 
-**Escopo exclusivamente T049, antes de T050.** Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `73d3398965b25027d393202a2c5a984984abd0ca`. Entrada: dez rastreados modificados, um teste não rastreado de T046 e índice vazio. Todas as alterações preexistentes preservadas. Checklist de requisitos: 16/16, sem modificação. Skill speckit-implement aplicada com o limite explícito da solicitação; pré-requisitos válidos e nenhuma extensão registrada.
+**Escopo exclusivamente T049, antes de T050.** Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `73d3398965b25027d393202a2c5a984984abd0ca`. Entrada: dez rastreados modificados, um teste não rastreado de T046 e índice vazio. Todas as alterações preexistentes preservadas. Checklist de requisitos: 16/16, sem modificação. Skill speckit-implement aplicada com o limite explícito da solicitação; pré-requisitos válidos e nenhuma extensão registrada.
 
 ### Fontes, revisão atual e escolha das evidências
 
@@ -3299,7 +3299,7 @@ Git final: raiz/branch/HEAD mantidos, **dez rastreados modificados, um não rast
 
 ## Execução T050 — suíte completa pelo Wrapper (2026-10-11)
 
-**Exclusivamente T050, parada antes de T051.** Confirmados com `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `e18b4398638863e544404bdd37d77a57d567e428`. **Working tree inicialmente limpo e índice vazio; nenhuma alteração preexistente.** O commit contém o checkpoint US3/T042–T049, dependência de T050; os resultados anteriores permanecem históricos.
+**Exclusivamente T050, parada antes de T051.** Confirmados com `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `e18b4398638863e544404bdd37d77a57d567e428`. **Working tree inicialmente limpo e índice vazio; nenhuma alteração preexistente.** O commit contém o checkpoint US3/T042–T049, dependência de T050; os resultados anteriores permanecem históricos.
 
 Skill speckit-implement aplicada somente ao escopo autorizado. Pré-requisitos `& .specify/scripts/powershell/check-prerequisites.ps1 -Json -RequireTasks -IncludeTasks`: exit 0, FEATURE_DIR absoluto correto e artefatos disponíveis. Checklist requirements.md: 16/16, zero abertos, somente leitura. Consultados T050/dependência T049, instruções locais AGENTS.md/harness, constituição, spec, plano, pesquisa, modelo, contratos e procedimentos/evidências deste quickstart. Ignores Java existentes suficientes. `.specify/extensions.yml` ausente antes/depois; nenhum hook executável.
 
@@ -3346,7 +3346,7 @@ Git final: raiz/branch/HEAD mantidos; **somente dois rastreados modificados (qui
 
 ## Execução T051 — demonstração HTTP e ativação explícita de fixtures / U2 (2026-10-11)
 
-**Exclusivamente T051, parada antes de T052.** Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `e18b4398638863e544404bdd37d77a57d567e428`, confirmados com os quatro comandos Git usuais. Entrada: quickstart.md/tasks.md modificados por T050, índice vazio, nenhum não rastreado. Essas alterações preexistentes foram preservadas. Antes de editar/iniciar, registrados hashes dos 157 rastreados e dos **243 arquivos de T050/relatórios Surefire atuais**; o prefixo integral deste documento, incluindo T050, foi conferido por tamanho/SHA-256. A suíte completa aprovada em T050 permanece evidência histórica separada e não foi repetida.
+**Exclusivamente T051, parada antes de T052.** Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `e18b4398638863e544404bdd37d77a57d567e428`, confirmados com os quatro comandos Git usuais. Entrada: quickstart.md/tasks.md modificados por T050, índice vazio, nenhum não rastreado. Essas alterações preexistentes foram preservadas. Antes de editar/iniciar, registrados hashes dos 157 rastreados e dos **243 arquivos de T050/relatórios Surefire atuais**; o prefixo integral deste documento, incluindo T050, foi conferido por tamanho/SHA-256. A suíte completa aprovada em T050 permanece evidência histórica separada e não foi repetida.
 
 Skill speckit-implement aplicada no limite solicitado. Pré-requisitos PowerShell: exit 0, FEATURE_DIR absoluto correto. Checklist requirements.md 16/16, zero abertos, somente leitura. Conferidos T051/dependência T050, procedimento de demonstração, instruções locais e contexto/contratos já consultados. Ignores existentes suficientes; `.specify/extensions.yml` ausente antes/depois, nenhum hook executável.
 
@@ -3396,7 +3396,7 @@ Git final: raiz/branch/HEAD mantidos, quickstart.md/tasks.md modificados (T050 p
 
 ## Revisão T052 — arquitetura, escopo e limites (2026-10-11)
 
-**Exclusivamente T052, parada antes de T053; revisão documental, sem nova execução de testes ou demonstração.** Confirmados `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `e18b4398638863e544404bdd37d77a57d567e428`. Entrada: quickstart.md/tasks.md modificados por T050/T051, OrderDemoApplication.java não rastreado, índice vazio. Esses registros e o launcher são a base preservada desta revisão, não alterações implementadas em T052.
+**Exclusivamente T052, parada antes de T053; revisão documental, sem nova execução de testes ou demonstração.** Confirmados `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `e18b4398638863e544404bdd37d77a57d567e428`. Entrada: quickstart.md/tasks.md modificados por T050/T051, OrderDemoApplication.java não rastreado, índice vazio. Esses registros e o launcher são a base preservada desta revisão, não alterações implementadas em T052.
 
 Skill speckit-implement aplicada no limite autorizado. Pré-requisitos PowerShell: exit 0, FEATURE_DIR absoluto correto; requirements.md 16/16, zero abertos, somente leitura. T052 depende de T051 já concluída. `.specify/extensions.yml` ausente; ignores Java suficientes. Fontes: [constituição 1.0.0](../../.specify/memory/constitution.md), [plano](plan.md), [spec/FR-001–017](spec.md), [pesquisa D1–D8](research.md), [modelo](data-model.md), [README do contrato](contracts/README.md), [OpenAPI](contracts/orders-openapi.yaml) e instruções locais/harness. Os estados de planejamento desses documentos permanecem históricos; não foram reescritos como aprovação de implementação.
 
@@ -3454,7 +3454,7 @@ Conferência documental: `git diff --check` com a configuração original do rep
 
 ## Conferência T053 — contrato, referências e impedimento OpenAPI (2026-10-11)
 
-**Exclusivamente T053, parada antes de T054.** Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `e18b4398638863e544404bdd37d77a57d567e428`, confirmados pelos quatro comandos Git usuais. Entrada: quickstart.md/tasks.md modificados por T050–T052, launcher T051 não rastreado, índice vazio. Antes de editar, inventariados por SHA-256 os **157 rastreados, o launcher e 256 arquivos de evidências T050–T052/Surefire atuais**, além do tamanho/hash do prefixo integral deste documento e conteúdo de tasks.md. [Base preservada](../../target/harness-validation/feature-004-t053-2026-10-11/baseline.json).
+**Exclusivamente T053, parada antes de T054.** Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `e18b4398638863e544404bdd37d77a57d567e428`, confirmados pelos quatro comandos Git usuais. Entrada: quickstart.md/tasks.md modificados por T050–T052, launcher T051 não rastreado, índice vazio. Antes de editar, inventariados por SHA-256 os **157 rastreados, o launcher e 256 arquivos de evidências T050–T052/Surefire atuais**, além do tamanho/hash do prefixo integral deste documento e conteúdo de tasks.md. [Base preservada](../../target/harness-validation/feature-004-t053-2026-10-11/baseline.json).
 
 Skill speckit-implement aplicada ao limite autorizado; pré-requisitos PowerShell exit 0, FEATURE_DIR absoluto correto, checklist requirements.md 16/16, zero abertos, somente leitura. Dependência T052 concluída; extensions.yml ausente e ignores existentes suficientes. A skill Analytics Dashboard mencionada e sua referência foram lidas, assim como a orientação da capacidade de planilhas; sua criação de workbook não integra o escopo explícito desta solicitação, restrito a T053/documentação. Nenhum template ou planilha modificado/criado.
 
@@ -3489,7 +3489,7 @@ Mensagens/códigos conferidos contra README e exemplos YAML, sem alterar contrat
 **Parsing atual do documento inteiro:** SnakeYAML **2.2**, auxiliar existente ReadWorkflowYaml.java com SafeConstructor e `setAllowDuplicateKeys(false)`, Java **21.0.12.1 / Zulu**. Executado na raiz:
 
 ```powershell
-& 'C:/Program Files/Zulu/zulu-21/bin/java.exe' --class-path C:/Users/ronal/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar C:/Users/ronal/dscommerce-speckit/target/harness-validation/ci-review/ReadWorkflowYaml.java C:/Users/ronal/dscommerce-speckit/specs/004-registrar-pedido/contracts/orders-openapi.yaml
+& 'C:/Program Files/Zulu/zulu-21/bin/java.exe' --class-path %USERPROFILE%/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar %USERPROFILE%/dscommerce-speckit/target/harness-validation/ci-review/ReadWorkflowYaml.java %USERPROFILE%/dscommerce-speckit/specs/004-registrar-pedido/contracts/orders-openapi.yaml
 ```
 
 Resultado **exit 0**: arquivo completo lido como mapping, sintaxe YAML aceita e política de rejeição de chaves YAML duplicadas ativa. [Saída desta execução](../../target/harness-validation/feature-004-t053-2026-10-11/yaml-parse.txt). Isso não verifica todas as regras da especificação OpenAPI, exemplos ou comportamento HTTP; não é validação OpenAPI completa.
@@ -3499,7 +3499,7 @@ Resultado **exit 0**: arquivo completo lido como mapping, sintaxe YAML aceita e 
 Tentativa real de invocação do validador sobre o documento completo:
 
 ```powershell
-& 'C:/Users/ronal/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe' -m openapi_spec_validator specs/004-registrar-pedido/contracts/orders-openapi.yaml
+& '%USERPROFILE%/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe' -m openapi_spec_validator specs/004-registrar-pedido/contracts/orders-openapi.yaml
 ```
 
 Resultado **exit 1**, **No module named openapi_spec_validator**. Versão do validador: **indisponível, módulo não instalado**. Nenhuma validação OpenAPI realizada por essa tentativa; esse exit não reprova o documento, registra o impedimento. [Diagnóstico da invocação](../../target/harness-validation/feature-004-t053-2026-10-11/openapi-validator-attempt-stderr.txt), [ferramentas, versões, comandos e resultados](../../target/harness-validation/feature-004-t053-2026-10-11/validation-result.json). Não substituída a ferramenta por validador caseiro, parsing ou revisão manual sob o nome de validação integral.
@@ -3509,7 +3509,7 @@ Resultado **exit 1**, **No module named openapi_spec_validator**. Versão do val
 Executado auxiliar documental com biblioteca padrão do Python **3.12.14**, em diretório ignorado de evidências, sem dependência do projeto:
 
 ```powershell
-& 'C:/Users/ronal/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe' target/harness-validation/feature-004-t053-2026-10-11/check-feature-links.py
+& '%USERPROFILE%/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe' target/harness-validation/feature-004-t053-2026-10-11/check-feature-links.py
 ```
 
 Resultado **exit 0** na base anterior ao acréscimo T053: **8 arquivos Markdown**, **247 ocorrências de links locais**, todos com destino existente; sete links externos identificados, sem requisições de rede. Caminhos inline/definições de referência e anchors de heading/linha são conferidos fora de blocos/trechos de código; nenhum anchor local problemático encontrado. Os comandos/caminhos em exemplos de código foram examinados separadamente quanto às referências pertinentes à conferência, sem executar procedimentos futuros. Os links novos desta seção são conferidos na auditoria final.
@@ -3527,7 +3527,7 @@ No YAML já parseado, **19 ocorrências de $ref** apontam a schemas presentes: P
 
 ## Consolidação T054 — evidências e rastreabilidade (2026-10-11)
 
-**Exclusivamente T054, parada antes de T055.** Confirmados por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: raiz `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `e18b4398638863e544404bdd37d77a57d567e428`. Entrada preservada: quickstart.md/tasks.md modificados por T050–T053, launcher T051 não rastreado e índice vazio. Skill speckit-implement limitada à tarefa solicitada; pré-requisitos exit 0, feature correta, checklist requirements.md 16/16, zero abertos, somente leitura. Esta seção é um índice das evidências existentes, **sem nova execução de testes, demonstração ou validação OpenAPI**. A conferência de referências/diff desta alteração não executa T055.
+**Exclusivamente T054, parada antes de T055.** Confirmados por `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short`: raiz `%USERPROFILE%/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `e18b4398638863e544404bdd37d77a57d567e428`. Entrada preservada: quickstart.md/tasks.md modificados por T050–T053, launcher T051 não rastreado e índice vazio. Skill speckit-implement limitada à tarefa solicitada; pré-requisitos exit 0, feature correta, checklist requirements.md 16/16, zero abertos, somente leitura. Esta seção é um índice das evidências existentes, **sem nova execução de testes, demonstração ou validação OpenAPI**. A conferência de referências/diff desta alteração não executa T055.
 
 Fontes da rastreabilidade: [spec.md](spec.md), [tasks.md](tasks.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md), [contrato OpenAPI](contracts/orders-openapi.yaml) e [README do contrato](contracts/README.md). USn.k identifica o cenário da história, FR o requisito e SC o critério de sucesso, conforme a matriz de tasks.md. A ligação entre evidência e critério não declara cobertura integral de todas as combinações ou conformidade onde existe pendência.
 
@@ -3630,7 +3630,7 @@ Diff incremental e acumulado revisados; `git diff --check` normal: **exit 0**, s
 
 ## Fechamento T055 — diff, arquivo novo e ressalvas finais (2026-10-11)
 
-**Exclusivamente T055; revisão final sem execução de testes, demonstração ou validações funcionais adicionais.** Confirmados `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `e18b4398638863e544404bdd37d77a57d567e428`. Entrada com exatamente os três arquivos pendentes abaixo e índice vazio. Preservadas todas as alterações/evidências de T050–T054.
+**Exclusivamente T055; revisão final sem execução de testes, demonstração ou validações funcionais adicionais.** Confirmados `git rev-parse --show-toplevel`, `git branch --show-current`, `git rev-parse HEAD` e `git status --short --untracked-files=all`: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `e18b4398638863e544404bdd37d77a57d567e428`. Entrada com exatamente os três arquivos pendentes abaixo e índice vazio. Preservadas todas as alterações/evidências de T050–T054.
 
 Skill speckit-implement aplicada ao limite autorizado. Pré-requisitos PowerShell exit 0, FEATURE_DIR absoluto correto; checklist requirements.md 16/16, zero abertos, somente leitura. [T055 e sua dependência T054](tasks.md) conferidas; T054 concluída antes desta revisão. Ignores Java existentes suficientes; `.specify/extensions.yml` ausente antes/depois, sem hooks. Nenhuma configuração Git alterada, final de linha histórico normalizado, stage, commit, push, CI ou correção de U1.
 
@@ -3682,7 +3682,7 @@ Nenhum novo defeito material identificado no diff/launcher dentro do escopo dest
 
 Conferência final de preservação: prefixo anterior deste quickstart (**685.208 bytes**), **156 demais arquivos inventariados** (155 rastreados e launcher não rastreado) e **6.074 arquivos de evidências** em target/harness-validation e target/surefire-reports idênticos por SHA-256 à entrada. Comparação de tasks.md confirmou somente `[ ] T055` → `[X] T055`. Quinze referências locais deste acréscimo com destinos existentes; diff/whitespace conferidos novamente após a documentação, com os resultados acima. Inventários mantidos em memória, sem criar ou sobrescrever relatórios/auxiliares.
 
-Git final: raiz `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `e18b4398638863e544404bdd37d77a57d567e428`; **índice vazio**, exatamente estes arquivos pendentes:
+Git final: raiz `%USERPROFILE%/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `e18b4398638863e544404bdd37d77a57d567e428`; **índice vazio**, exatamente estes arquivos pendentes:
 
 ```text
  M specs/004-registrar-pedido/quickstart.md
@@ -3692,7 +3692,7 @@ Git final: raiz `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedid
 
 ## Investigação U1 — prova integrada de conteúdo residual (2026-10-11)
 
-**Exclusivamente investigação/prova de U1; parada antes de qualquer correção produtiva.** Confirmados raiz `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `cab7716b1e6397c5d7715d696072b1d65a26b030` e status inicialmente limpo/índice vazio pelos comandos Git usuais. Esse HEAD contém o checkpoint T050–T055; não significa aprovação integral ou integração em main. Lidos AGENTS.md, registro anterior de U1, [contrato](contracts/README.md)/[OpenAPI](contracts/orders-openapi.yaml), leitor e apoios existentes de integração. Nenhuma marcação histórica alterada: **T001–T055 continuam [X]**, tasks.md permanece igual ao HEAD.
+**Exclusivamente investigação/prova de U1; parada antes de qualquer correção produtiva.** Confirmados raiz `%USERPROFILE%/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `cab7716b1e6397c5d7715d696072b1d65a26b030` e status inicialmente limpo/índice vazio pelos comandos Git usuais. Esse HEAD contém o checkpoint T050–T055; não significa aprovação integral ou integração em main. Lidos AGENTS.md, registro anterior de U1, [contrato](contracts/README.md)/[OpenAPI](contracts/orders-openapi.yaml), leitor e apoios existentes de integração. Nenhuma marcação histórica alterada: **T001–T055 continuam [X]**, tasks.md permanece igual ao HEAD.
 
 ### Causa observada e desenho da prova
 
@@ -3748,7 +3748,7 @@ Status final: quickstart.md modificado, OrderTrailingContentIntegrationTest.java
 
 ## Correção U1 — EOF do pedido e validação com launcher presente (2026-10-11)
 
-**Exclusivamente U1, sem commit.** Confirmados raiz `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `cab7716b1e6397c5d7715d696072b1d65a26b030`; entrada com quickstart.md modificado e OrderTrailingContentIntegrationTest.java não rastreado, índice vazio. Essas alterações e as evidências anteriores foram preservadas. AGENTS.md e diagnóstico/contrato já consultados orientam o escopo; não alterados testes/assertions, marcações históricas T001–T055, contratos, ObjectMapper global, leitor de itens, login, segurança, serviço, persistência, dependências, seed ou launcher.
+**Exclusivamente U1, sem commit.** Confirmados raiz `%USERPROFILE%/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `cab7716b1e6397c5d7715d696072b1d65a26b030`; entrada com quickstart.md modificado e OrderTrailingContentIntegrationTest.java não rastreado, índice vazio. Essas alterações e as evidências anteriores foram preservadas. AGENTS.md e diagnóstico/contrato já consultados orientam o escopo; não alterados testes/assertions, marcações históricas T001–T055, contratos, ObjectMapper global, leitor de itens, login, segurança, serviço, persistência, dependências, seed ou launcher.
 
 ### RED preservado e correção mínima
 
@@ -3824,7 +3824,7 @@ Revisão final: [auditoria de preservação e whitespace](../../target/harness-v
 
 ## Isolamento das fixtures — correção e validação após U1 (2026-10-11)
 
-**Escopo exclusivo: descoberta da configuração de demonstração.** Confirmados raiz `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `cab7716b1e6397c5d7715d696072b1d65a26b030` e índice vazio. Entrada: quickstart.md/OrderRequestJsonConfig.java modificados e OrderTrailingContentIntegrationTest.java não rastreado. Preservados integralmente a guarda EOF de U1, a classe/assertions da investigação e todas as evidências anteriores. Não alteradas marcações T001–T055.
+**Escopo exclusivo: descoberta da configuração de demonstração.** Confirmados raiz `%USERPROFILE%/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `cab7716b1e6397c5d7715d696072b1d65a26b030` e índice vazio. Entrada: quickstart.md/OrderRequestJsonConfig.java modificados e OrderTrailingContentIntegrationTest.java não rastreado. Preservados integralmente a guarda EOF de U1, a classe/assertions da investigação e todas as evidências anteriores. Não alteradas marcações T001–T055.
 
 ### Falha anterior e origem dos dois beans
 
@@ -3898,19 +3898,19 @@ Revisão final: [auditoria de preservação, referências, diff e whitespace](..
 
 ## T053 — conclusão da validação integral do OpenAPI (2026-10-11)
 
-**Exclusivamente a pendência de validação do documento.** Confirmados raiz `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `628cbf509f74a5454328ab1f34fb6003deb91b57`, working tree inicialmente limpo e índice vazio. Lidos [orders-openapi.yaml](contracts/orders-openapi.yaml), [README dos contratos](contracts/README.md) e o registro anterior de T053. Contrato intacto, SHA-256 **860e151d41fc7ac3ff09c02df5aacebf53b1ba4220af68eeb67a6ce2bc83b409**.
+**Exclusivamente a pendência de validação do documento.** Confirmados raiz `%USERPROFILE%/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `628cbf509f74a5454328ab1f34fb6003deb91b57`, working tree inicialmente limpo e índice vazio. Lidos [orders-openapi.yaml](contracts/orders-openapi.yaml), [README dos contratos](contracts/README.md) e o registro anterior de T053. Contrato intacto, SHA-256 **860e151d41fc7ac3ff09c02df5aacebf53b1ba4220af68eeb67a6ce2bc83b409**.
 
 ### Histórico preservado e ferramenta preparada
 
 T053 registrou em 2026-10-11 parsing do YAML completo por SnakeYAML 2.2/Java 21, exit 0, e tentativa de `python -m openapi_spec_validator`, exit 1 por **No module named openapi_spec_validator**. Essa tentativa era impedimento de ferramenta, não rejeição do contrato; parsing/revisão manual/HTTP anteriores não constituíam validação OpenAPI integral. [Evidência histórica do bloqueio](../../target/harness-validation/feature-004-t053-2026-10-11/validation-result.json) preservada, sem alterar seus resultados ou conclusões datadas.
 
-Com autorização específica desta solicitação, preparado **venv temporário fora do projeto**, em `C:/Users/ronal/AppData/Local/Temp/dscommerce-openapi-56c22ffd71ed46e7b43c2623d82b3345`, com Python **3.12.14** do runtime local, sem site-packages globais (`include-system-site-packages = false`). Instalado **[openapi-spec-validator 0.7.2](https://pypi.org/project/openapi-spec-validator/0.7.2/)**, compatível com OpenAPI 3.0, pelo PyPI. Download somente de ferramenta/dependências; contrato não enviado a serviço externo. Sem instalação global, mudança de POM/configurações/dependências do projeto.
+Com autorização específica desta solicitação, preparado **venv temporário fora do projeto**, em `%USERPROFILE%/AppData/Local/Temp/dscommerce-openapi-56c22ffd71ed46e7b43c2623d82b3345`, com Python **3.12.14** do runtime local, sem site-packages globais (`include-system-site-packages = false`). Instalado **[openapi-spec-validator 0.7.2](https://pypi.org/project/openapi-spec-validator/0.7.2/)**, compatível com OpenAPI 3.0, pelo PyPI. Download somente de ferramenta/dependências; contrato não enviado a serviço externo. Sem instalação global, mudança de POM/configurações/dependências do projeto.
 
 Comandos efetivamente usados para preparação (exit **0** na criação e **0** na instalação):
 
 ```powershell
-& 'C:/Users/ronal/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe' -m venv 'C:/Users/ronal/AppData/Local/Temp/dscommerce-openapi-56c22ffd71ed46e7b43c2623d82b3345'
-& 'C:/Users/ronal/AppData/Local/Temp/dscommerce-openapi-56c22ffd71ed46e7b43c2623d82b3345/Scripts/python.exe' -m pip --isolated --disable-pip-version-check --no-cache-dir install --index-url https://pypi.org/simple --only-binary=:all: 'openapi-spec-validator==0.7.2'
+& '%USERPROFILE%/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe' -m venv '%USERPROFILE%/AppData/Local/Temp/dscommerce-openapi-56c22ffd71ed46e7b43c2623d82b3345'
+& '%USERPROFILE%/AppData/Local/Temp/dscommerce-openapi-56c22ffd71ed46e7b43c2623d82b3345/Scripts/python.exe' -m pip --isolated --disable-pip-version-check --no-cache-dir install --index-url https://pypi.org/simple --only-binary=:all: 'openapi-spec-validator==0.7.2'
 ```
 
 [Criação do ambiente](../../target/harness-validation/feature-004-openapi-validation-2026-10-11-154916/venv-create.txt), [instalação](../../target/harness-validation/feature-004-openapi-validation-2026-10-11-154916/pip-install.txt), [versões resolvidas para reprodução](../../target/harness-validation/feature-004-openapi-validation-2026-10-11-154916/requirements-resolved.txt), [configuração do venv](../../target/harness-validation/feature-004-openapi-validation-2026-10-11-154916/pyvenv.cfg.txt), [isolamento do interpretador](../../target/harness-validation/feature-004-openapi-validation-2026-10-11-154916/environment.json) e [comandos/HEAD/exit codes](../../target/harness-validation/feature-004-openapi-validation-2026-10-11-154916/execution.json). Dependências utilizadas: openapi-schema-validator **0.6.3**, jsonschema **4.26.0**, jsonschema-path **0.3.4**, referencing **0.36.2**, PyYAML **6.0.3**.
@@ -3920,7 +3920,7 @@ Comandos efetivamente usados para preparação (exit **0** na criação e **0** 
 Executado na raiz, em **2026-10-11, 15:51:56.234–15:51:56.437 UTC−03:00**:
 
 ```powershell
-& 'C:/Users/ronal/AppData/Local/Temp/dscommerce-openapi-56c22ffd71ed46e7b43c2623d82b3345/Scripts/python.exe' -I 'C:/Users/ronal/dscommerce-speckit/target/harness-validation/feature-004-openapi-validation-2026-10-11-154916/validate-openapi-offline.py' specs/004-registrar-pedido/contracts/orders-openapi.yaml
+& '%USERPROFILE%/AppData/Local/Temp/dscommerce-openapi-56c22ffd71ed46e7b43c2623d82b3345/Scripts/python.exe' -I '%USERPROFILE%/dscommerce-speckit/target/harness-validation/feature-004-openapi-validation-2026-10-11-154916/validate-openapi-offline.py' specs/004-registrar-pedido/contracts/orders-openapi.yaml
 ```
 
 O [auxiliar arquivado](../../target/harness-validation/feature-004-openapi-validation-2026-10-11-154916/validate-openapi-offline.py) **delega a validação ao CLI real da ferramenta**, função `openapi_spec_validator.__main__.main`, com argumentos **`--schema 3.0 --errors all <arquivo completo>`**. Esse CLI seleciona **OpenAPIV30SpecValidator**, aplica o esquema OpenAPI 3.0 ao documento inteiro e os verificadores semânticos de paths/components/operações/respostas/schemas da biblioteca. O documento declara **3.0.3**; não foi tratado como JSON Schema genérico ou somente YAML. Não usado validador caseiro para substituir essa etapa.
@@ -3953,7 +3953,7 @@ Revisão final: [auditoria de preservação e referências](../../target/harness
 
 ## PR #4 — reprodução focalizada do erro HTTP do framework (2026-10-11)
 
-**Escopo exclusivo de diagnóstico e teste de regressão; nenhuma correção produtiva.** Confirmados raiz `C:/Users/ronal/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `f6ca8ed7bbbb9e552380ce99cafab06ea7195ecf`, working tree inicialmente limpo e índice vazio. Lidos AGENTS.md, constituição, guia do harness, handler e infraestrutura existentes. Este registro é um acréscimo: checkpoints, resultados locais/remotos históricos, 55 checkboxes e evidências anteriores permanecem preservados. Não houve revisão de outros achados ou alteração do README.
+**Escopo exclusivo de diagnóstico e teste de regressão; nenhuma correção produtiva.** Confirmados raiz `%USERPROFILE%/dscommerce-speckit`, branch `004-registrar-pedido`, HEAD `f6ca8ed7bbbb9e552380ce99cafab06ea7195ecf`, working tree inicialmente limpo e índice vazio. Lidos AGENTS.md, constituição, guia do harness, handler e infraestrutura existentes. Este registro é um acréscimo: checkpoints, resultados locais/remotos históricos, 55 checkboxes e evidências anteriores permanecem preservados. Não houve revisão de outros achados ou alteração do README.
 
 ### Achado completo recuperado da revisão anterior
 
@@ -4009,7 +4009,7 @@ Git final: branch `004-registrar-pedido`, HEAD `f6ca8ed7bbbb9e552380ce99cafab06e
 
 ### Checkout, RED preservado e causa
 
-Confirmados raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido` e HEAD `f6ca8ed7bbbb9e552380ce99cafab06ea7195ecf`. Na entrada, working tree com quickstart.md já modificado e OrderFrameworkHttpErrorIntegrationTest.java já criado/não rastreado; índice vazio. Essas alterações foram preservadas. O HEAD identifica a base publicada, **não um commit que contenha esta correção local**. AGENTS.md, constituição, docs/harness.md, spec e contrato existentes consultados.
+Confirmados raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido` e HEAD `f6ca8ed7bbbb9e552380ce99cafab06ea7195ecf`. Na entrada, working tree com quickstart.md já modificado e OrderFrameworkHttpErrorIntegrationTest.java já criado/não rastreado; índice vazio. Essas alterações foram preservadas. O HEAD identifica a base publicada, **não um commit que contenha esta correção local**. AGENTS.md, constituição, docs/harness.md, spec e contrato existentes consultados.
 
 O RED da seção anterior permanece evidência histórica: **1 teste, 1 falha, 0 erros/ignorados; expected 415 but was 500**, por HTTP real autorizado, controle 201 e delta zero em pedido/item. [Resultado RED original](../../target/harness-validation/feature-004-http-framework-2026-10-11-185051/focused-01/result.json) e [XML RED original](../../target/harness-validation/feature-004-http-framework-2026-10-11-185051/focused-01/reports/TEST-com.devsuperior.dscommerce.controllers.OrderFrameworkHttpErrorIntegrationTest.xml) intactos. Não foi repetido o RED nem substituída sua expectativa por 500. A fonte original e todas as assertions de OrderFrameworkHttpErrorIntegrationTest foram conservadas byte a byte.
 
@@ -4078,7 +4078,7 @@ Git final: raiz/branch/HEAD acima; ` M specs/004-registrar-pedido/quickstart.md`
 
 ## Checkpoint local — correção dos erros HTTP do framework (2026-10-11)
 
-Preparação do commit `fix: preserve framework HTTP errors during order registration`, na raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD anterior `f6ca8ed7bbbb9e552380ce99cafab06ea7195ecf`. Entrada com quickstart/handler/OrderControllerTest modificados e OrderFrameworkHttpErrorIntegrationTest novo/não rastreado; índice vazio. Preservadas as alterações existentes.
+Preparação do commit `fix: preserve framework HTTP errors during order registration`, na raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD anterior `f6ca8ed7bbbb9e552380ce99cafab06ea7195ecf`. Entrada com quickstart/handler/OrderControllerTest modificados e OrderFrameworkHttpErrorIntegrationTest novo/não rastreado; índice vazio. Preservadas as alterações existentes.
 
 Revisão somente de fontes, diff e evidências anteriores, **sem nova execução de testes, demonstração ou OpenAPI**:
 

@@ -6,7 +6,7 @@ Pesquisa de desenho; nenhum comportamento foi implementado ou testado nesta etap
 
 ## Contexto conferido agora
 
-- Raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD acima e checkout inicialmente limpo. `.specify/feature.json` seleciona esta feature; `SPECIFY_FEATURE` e `SPECIFY_FEATURE_DIRECTORY` não estão definidos. O campo BRANCH do setup foi cruzado com Git.
+- Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD acima e checkout inicialmente limpo. `.specify/feature.json` seleciona esta feature; `SPECIFY_FEATURE` e `SPECIFY_FEATURE_DIRECTORY` não estão definidos. O campo BRANCH do setup foi cruzado com Git.
 - [AGENTS.md](../../AGENTS.md), [constituição](../../.specify/memory/constitution.md), [harness](../../docs/harness.md), artefatos das features 001–003 e código existente foram consultados. Os planos antigos descrevem seus momentos históricos; o código atual prevalece para determinar dependências presentes.
 - [Product](../../src/main/java/com/devsuperior/dscommerce/entities/Product.java) já usa BigDecimal, coluna de precisão 19 e escala 2, e `@PositiveOrZero`. Catálogo e detalhes retornam preços como números JSON. Não será alterado.
 - [UserAccount](../../src/main/java/com/devsuperior/dscommerce/entities/UserAccount.java) contém id, name e passwordHash; ainda não tem perfis. Não há Order/OrderItem ou operação de pedidos.

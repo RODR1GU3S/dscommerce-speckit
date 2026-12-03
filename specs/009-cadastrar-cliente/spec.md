@@ -174,7 +174,7 @@ Como cliente ou administrador já cadastrado, quero manter minha conta e minhas 
 
 ### Fontes: exigências explícitas do PDF
 
-- Fonte reutilizada da investigação anterior: `C:/Users/ronal/Downloads/Documento de requisitos DSCommerce.pdf`, oito páginas, SHA-256 `ed1b2063012f25f44f944830351bcaa966e0562c03715948f5fd0932d9434a83`. Não houve nova investigação do PDF, cópia para o repositório ou consulta do protótipo nesta especificação.
+- Fonte reutilizada da investigação anterior: `%USERPROFILE%/Downloads/Documento de requisitos DSCommerce.pdf`, oito páginas, SHA-256 `ed1b2063012f25f44f944830351bcaa966e0562c03715948f5fd0932d9434a83`. Não houve nova investigação do PDF, cópia para o repositório ou consulta do protótipo nesta especificação.
 - Página 3, seção 2, **Visão geral do sistema**: cadastro com nome, email, telefone, nascimento e senha; cadastro público e Cliente por padrão.
 - Página 4, seção 5, **Casos de uso (visão geral)**: Sign up público, definido como cadastrar-se.
 - Página 5, **Atores**: anônimo pode realizar sign up; Cliente mantém dados próprios e consulta próprios pedidos; Admin também pode fazer o que Cliente faz. Isso não autoriza atribuir ADMIN no cadastro público.

@@ -2,7 +2,7 @@
 
 **Input**: [spec](spec.md), [checklist](checklists/requirements.md), [plan](plan.md), [research](research.md), [data-model](data-model.md), [contrato](contracts/customer-registration-openapi.yaml) e [quickstart](quickstart.md), aprovados no checkpoint `71e86d0ffec6c9595aa236cce1a9b657eb73d116`.
 
-**Estado desta geração**: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `009-cadastrar-cliente`, HEAD acima, Git inicialmente limpo e seleção local009 confirmados. Somente este arquivo é gerado. Nenhuma tarefa executada, dependência adicionada, teste/validador executado ou resultado funcional atribuído. As restrições de fases anteriores nos artefatos aprovados conservam seu contexto histórico; a solicitação atual autoriza exclusivamente gerar tasks.
+**Estado desta geração**: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `009-cadastrar-cliente`, HEAD acima, Git inicialmente limpo e seleção local009 confirmados. Somente este arquivo é gerado. Nenhuma tarefa executada, dependência adicionada, teste/validador executado ou resultado funcional atribuído. As restrições de fases anteriores nos artefatos aprovados conservam seu contexto histórico; a solicitação atual autoriza exclusivamente gerar tasks.
 
 **Prerequisites**: [constituição](../../.specify/memory/constitution.md), [AGENTS.md](../../AGENTS.md) e [harness](../../docs/harness.md). Java 21/Maven Wrapper 3.9.16; demais versões conforme research R1/R4. Não selecionar automaticamente trabalho aberto para implementar nesta etapa.
 

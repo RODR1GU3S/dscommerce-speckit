@@ -206,7 +206,6 @@ jobs:
           cat >"$private/build/inspect.py" <<'PY'
           import json
           import pathlib
-          import re
           import sys
           import xml.etree.ElementTree as xml
 
@@ -274,30 +273,31 @@ jobs:
               return ok
 
           def jh(repo):
-              def identity(title):
-                  match = re.fullmatch(r"([A-Za-z]+)(?:\[([12])\])?", title)
-                  if not match or match[1] not in methods:
-                      raise ValueError("case identity")
-                  group = methods[match[1]]
-                  if bool(match[2]) == (group == "JH04"):
-                      raise ValueError("case context")
-                  return group + ("-api" if match[2] == "2" else "-root")
-
-              expected = {f"{group}-{context}" for group in methods.values()
-                          for context in (("root",) if group == "JH04" else ("root", "api"))}
+              # JUnit's legacy names include the parameter type before the invocation index.
+              identities = {
+                  method + suffix: f"{group}-{context}"
+                  for method, group in methods.items()
+                  for suffix, context in (
+                      (("", "root"),) if group == "JH04"
+                      else (("(String)[1]", "root"), ("(String)[2]", "api"))
+                  )
+              }
+              expected = set(identities.values())
               states = dict.fromkeys(expected, "not-run")
               try:
                   planned = read_json("jh-list.json")["tests"]
-                  selected = {identity(row["title"]) for row in planned
+                  selected = {identities[row["title"]] for row in planned
                               if row["file"] == class_name and row["project"] == "surefire"}
                   if len(planned) != 9 or selected != expected:
                       raise ValueError("discovery")
                   report = repo / "target" / "surefire-reports" / ("TEST-" + class_name + "-i4.xml")
                   suite = xml.parse(report).getroot()
+                  if suite.tag != "testsuite":
+                      raise ValueError("report type")
                   cases = suite.findall("testcase")
                   found = set()
                   for test in cases:
-                      key = identity(test.attrib["name"])
+                      key = identities[test.attrib["name"]]
                       if key in found or test.attrib["classname"] != class_name + "(i4)":
                           raise ValueError("duplicate or foreign case")
                       found.add(key)

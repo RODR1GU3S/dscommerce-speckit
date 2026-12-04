@@ -245,6 +245,11 @@ git update-ref refs/heads/main refs/remotes/origin/main
 cp -- /input/feature.json .specify/feature.json
 mkdir -p "${1%/*}"
 cp -- /input/ci-metadata.json "$1"
+new_home="$GITHUB_WORKSPACE/target/feature010-home"
+[[ -d target && ! -L target && "$(realpath -e -- target)" == "$GITHUB_WORKSPACE/target" ]] || exit 70
+git check-ignore --quiet -- "$new_home" || exit 70
+mkdir -m 0700 -- "$new_home"
+export HOME="$new_home"
 exec bash frontend/tools/evidence.sh --run-ci "$1"
 T066_LAUNCH
 

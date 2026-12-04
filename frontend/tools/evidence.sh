@@ -699,7 +699,8 @@ async function prepareJH(repo, runDirectory, row) {
 
   const javaVersion = (await command(dir, 'java-version', 'java', ['--version'])).toString().split('\n')[0];
   requireCi(/^openjdk 21(?:[.\s]|$)/.test(javaVersion), 'E010_CI_JAVA_VERSION');
-  const mavenVersion = (await command(dir, 'maven-wrapper-version', './mvnw', ['--version'])).toString();
+  const mavenVersion = (await command(dir, 'maven-wrapper-version', 'node',
+    ['frontend/tools/t066-maven-segments.cjs', 'measure-api', join(runDirectory, 'maven-segments.json')], { cwd: repo })).toString();
   requireCi(/Apache Maven 3\.9\.16(?:\s|$)/.test(mavenVersion), 'E010_CI_MAVEN_VERSION');
   const mvnw = (label, argv) => command(dir, label, './mvnw', [...maven, ...argv]);
   await mvnw('test-compile', ['test-compile', dependency + 'build-classpath', '-DincludeScope=test', '-Dmdep.outputFile=' + deps]);
@@ -1146,6 +1147,16 @@ async function collectPublication(repo, runDirectory, meta, selected, harness, e
     }
     return sourceCache;
   };
+  const mavenExit = exits['jh-setup/maven-wrapper-version'];
+  if (mavenExit !== null) {
+    const { validateApi } = (await import(pathToFileURL(join(repo, 'frontend/tools/t066-maven-segments.cjs')).href)).default;
+    attempt('maven-segments', () => {
+      const proof = JSON.parse(regularBytes(join(runDirectory, 'maven-segments.json')));
+      validateApi(proof);
+      requireCi(proof.maven.exit === mavenExit, 'E010_CI_MAVEN_SEGMENT');
+      add('maven-segments.json', proof);
+    });
+  }
   const phases = {};
   if (mainMatches && files.has('metadata.json') && row.layer !== 'build') {
     for (const phase of row.layer === 'R' ? ['jh', stage] : [stage]) {

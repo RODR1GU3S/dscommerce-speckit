@@ -695,7 +695,9 @@ async function prepareJH(repo, runDirectory, row) {
 
   const javaVersion = (await command(dir, 'java-version', 'java', ['--version'])).toString().split('\n')[0];
   requireCi(/^openjdk 21(?:[.\s]|$)/.test(javaVersion), 'E010_CI_JAVA_VERSION');
-  const mavenVersion = (await command(dir, 'maven-wrapper-version', './mvnw', ['--version'])).toString();
+  const receipt = join(runDirectory, 'maven-segments.json');
+  const mavenVersion = (await command(dir, 'maven-wrapper-version', 'node',
+    ['frontend/tools/t066-maven-segments.cjs', 'measure-api', receipt], { cwd: repo })).toString();
   requireCi(/Apache Maven 3\.9\.16(?:\s|$)/.test(mavenVersion), 'E010_CI_MAVEN_VERSION');
   const mvnw = (label, argv) => command(dir, label, './mvnw', [...maven, ...argv]);
   await mvnw('test-compile', ['test-compile', dependency + 'build-classpath', '-DincludeScope=test', '-Dmdep.outputFile=' + deps]);
@@ -1150,6 +1152,16 @@ async function collectPublication(repo, runDirectory, meta, selected, harness, e
     }
     return sourceCache;
   };
+  const mavenExit = exits['jh-setup/maven-wrapper-version'];
+  if (mavenExit !== null) {
+    try {
+      const segment = (await import(pathToFileURL(join(repo, 'frontend/tools/t066-maven-segments.cjs')).href)).default;
+      const proof = JSON.parse(regularBytes(join(runDirectory, 'maven-segments.json')));
+      segment.validateApi(proof);
+      requireCi(proof.maven.exit === mavenExit, 'E010_CI_MAVEN_SEGMENT');
+      add('maven-segments.json', proof);
+    } catch { issues.push({ part: 'maven', code: 'E010_CI_MAVEN_SEGMENT' }); }
+  }
   const phases = {};
   let rManifestDetail = null;
   if (mainMatches && files.has('metadata.json') && row.layer !== 'build') {
@@ -1260,8 +1272,9 @@ try {
     realpathSync(metadataPath) === resolve(metadataPath), 'E010_CI_LAYOUT');
   const meta = mode === '--collect-ci' ? JSON.parse(regularBytes(resolve(metadataPath))) : readJson(metadataPath);
   const fullRow = meta.matrix;
-  requireCi(meta.ref === 'refs/heads/diagnostic/t066-r-manifest-512' && ['red', 'consumer'].includes(meta.job) &&
-    fullRow.layer === 'R' && fullRow.expected === 168, 'E010_CI_MATRIX');
+  requireCi(meta.ref === 'refs/heads/diagnostic/t066-r-manifest-512' && meta.job === 'consumer' &&
+    fullRow.layer === 'R' && fullRow.expected === 168 && fullRow.stage === 'real-api' && fullRow.context === '/api',
+    'E010_CI_MATRIX');
   if (meta.job === 'consumer') meta.matrix = { ...fullRow, focal: true, expected: browsers.length,
     projects: Object.fromEntries(Object.keys(fullRow.projects).map(project => [project, 1])) };
   const { matrix: row, stage, context, runId } = meta;

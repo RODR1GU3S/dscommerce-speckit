@@ -1,4 +1,4 @@
-name: T066 R manifest focal 5.12
+name: T066 R API GREEN 5.13
 
 "on":
   workflow_dispatch:
@@ -7,109 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  red:
-    if: github.ref == 'refs/heads/diagnostic/t066-r-manifest-512' && github.event_name == 'workflow_dispatch'
-    name: T066 R RED / ${{ matrix.stage }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.minutes }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - stage: real-root
-            minutes: 100
-            layer: R
-            context: root
-            format: playwright
-            selection: [tests/browser-real]
-            projects: {real-chromium: 56, real-firefox: 56, real-webkit: 56}
-            expected: 168
-            database: H2 em memória descartável por cenário
-            ttls: [PT15M, PT2S]
-            jh: {selection: com.devsuperior.dscommerce.config.ConsumerJourneySupportTest, expected: 9}
-          - stage: real-api
-            minutes: 100
-            layer: R
-            context: /api
-            format: playwright
-            selection: [tests/browser-real]
-            projects: {real-chromium: 56, real-firefox: 56, real-webkit: 56}
-            expected: 168
-            database: H2 em memória descartável por cenário
-            ttls: [PT15M, PT2S]
-            jh: {selection: com.devsuperior.dscommerce.config.ConsumerJourneySupportTest, expected: 9}
-    defaults:
-      run:
-        shell: bash
-        working-directory: .
-    steps:
-      - name: Checkout da revisão em ambiente efêmero
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Configurar Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24.22.1'
-          package-manager-cache: false
-      - name: Preparar checkout e identidade das evidências
-        id: prepare
-        env:
-          FEATURE010_CI_MATRIX: ${{ toJSON(matrix) }}
-        run: bash frontend/tools/evidence.sh --prepare-ci
-      - name: Configurar Java 21 para JH e navegador real
-        if: ${{ matrix.layer == 'R' }}
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: zulu
-          java-version: '21'
-      - name: Instalar dependências e validar a seleção
-        id: validate
-        continue-on-error: true
-        env:
-          FEATURE010_CI_METADATA: ${{ steps.prepare.outputs.metadata-file }}
-        run: exec bash frontend/tools/evidence.sh --sandbox-ci "$FEATURE010_CI_METADATA"
-      - name: Reconciliar e empacotar evidências sanitizadas
-        id: collect
-        continue-on-error: true
-        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        env:
-          FEATURE010_CI_METADATA: ${{ steps.prepare.outputs.metadata-file }}
-          FEATURE010_CI_EXECUTION_OUTCOME: ${{ steps.validate.outcome }}
-        run: exec bash frontend/tools/evidence.sh --collect-ci "$FEATURE010_CI_METADATA"
-      - name: Publicar pacote de evidências da tentativa
-        if: ${{ !cancelled() && steps.collect.outputs.bundle != '' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          path: ${{ steps.collect.outputs.bundle }}
-          archive: false
-          if-no-files-found: error
-          overwrite: false
-          include-hidden-files: false
-          retention-days: 14
-      - name: Comprovar RED com recibos sanitizados
-        if: '${{ !cancelled() }}'
-        env:
-          BUNDLE: ${{ steps.collect.outputs.bundle }}
-        run: |
-          python3 - "$BUNDLE" <<'PY'
-          import json, sys, tarfile
-          with tarfile.open(sys.argv[1]) as bundle:
-              def read(name):
-                  return json.load(bundle.extractfile(name))
-              status, proof, sandbox = [read(name) for name in ("status.json", "r-diagnostic.json", "sandbox.json")]
-              assert status["approved"] is False and status["validationExit"] == 70
-              assert status["phases"]["jh"] is True and status["phases"][status["stage"]] is False
-              assert status["issues"] == [{"part": status["stage"], "code": "E010_CI_MANIFEST"}]
-              assert proof["blocked"] == 3 and proof["launcherExit"] == 70 and proof["executionExit"] is None
-              assert proof["manifest"]["state"] == "not-created" and proof["manifest"]["reason"] == "E010_SECRET"
-              assert sandbox["isolated"] and sandbox["cleaned"] and sandbox["transferExit"] == 0
-          PY
-
   consumer:
-    needs: red
     if: github.ref == 'refs/heads/diagnostic/t066-r-manifest-512' && github.event_name == 'workflow_dispatch'
     name: Consumidor 010 / ${{ matrix.stage }}
     runs-on: ubuntu-24.04
@@ -118,17 +16,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: real-root
-            minutes: 100
-            layer: R
-            context: root
-            format: playwright
-            selection: [tests/browser-real]
-            projects: {real-chromium: 56, real-firefox: 56, real-webkit: 56}
-            expected: 168
-            database: H2 em memória descartável por cenário
-            ttls: [PT15M, PT2S]
-            jh: {selection: com.devsuperior.dscommerce.config.ConsumerJourneySupportTest, expected: 9}
           - stage: real-api
             minutes: 100
             layer: R

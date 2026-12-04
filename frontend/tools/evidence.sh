@@ -923,6 +923,7 @@ function auditPhase(repo, directory, phase, meta, selected, harness, sources, ad
   const format = jh ? 'surefire' : row.format;
   const context = jh ? 'none' : row.context;
   const stageSelection = jh ? [jhClass] : row.selection;
+  const focal = !jh && row.diagnostic === 'us69-us610';
   const suffix = runId + '-' + phase;
   const { get, files } = verifiedPhase(directory, phase, suffix, !jh && selected.browser);
   const json = (file) => {
@@ -966,7 +967,8 @@ function auditPhase(repo, directory, phase, meta, selected, harness, sources, ad
   'E010_CI_SOURCE_IDENTITY');
   const plan = json('plan.json');
   requireCi(plan.format === format && plan.context === context && plan.layer === (jh ? 'J' : row.layer) &&
-    same(plan.selection, stageSelection) && same(plan.criteria, meta.criteria), 'E010_CI_PLAN');
+    same(plan.selection, stageSelection) && same(plan.criteria, meta.criteria) &&
+    (focal ? same(plan.diagnosticR, harness.diagnosticRPlan) : plan.diagnosticR === undefined), 'E010_CI_PLAN');
   requireCi(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(identity.startedAt), 'E010_CI_SOURCE_IDENTITY');
   const versions = Object.fromEntries(['node', 'npm', 'java', 'maven'].flatMap(key => {
     const value = identity.environment?.versions?.[key];
@@ -988,6 +990,7 @@ function auditPhase(repo, directory, phase, meta, selected, harness, sources, ad
   const discovered = jh ? discoveredNative.tests.map(({file, title, project}) => ({file, title, project})) :
     selected.browser ? harness.playwrightTests(discoveredNative, true) : harness.vitestTests(discoveredNative, true, selected.projects[0]);
   const expected = jh ? row.jh.expected : row.expected;
+  if (focal) harness.validateDiagnosticRReport(discoveredNative, discovered, true);
   requireCi(same(json('inventory.json').tests, discovered) && discovered.length === expected, 'E010_CI_DISCOVERY_INVENTORY');
   if (jh) requireCi(discovered.every(test => test.file === jhClass && test.project === 'surefire') &&
     new Set(discovered.map(test => test.title)).size === expected, 'E010_CI_DISCOVERY_INVENTORY');
@@ -1014,7 +1017,9 @@ function auditPhase(repo, directory, phase, meta, selected, harness, sources, ad
     actual = selected.browser ? harness.playwrightTests(native, false) : harness.vitestTests(native, false, selected.projects[0]);
   }
   requireCi(actual.length > 0 && same(json('results.json').tests, actual), 'E010_CI_RESULT_INVENTORY');
-  const summary = harness.reconcile(discovered, actual);
+  if (focal) harness.validateDiagnosticRReport(native, actual, false);
+  const reconciliation = harness.reconcile(discovered, actual);
+  const summary = focal ? harness.diagnosticRSummary(reconciliation) : reconciliation;
   requireCi(same(json('reconciliation.json'), summary), 'E010_CI_RECONCILIATION');
   const approved = exits['execution.tool.exit'] === 0 && summary.approved && summary.reported === expected;
   requireCi((runner === 0) === approved, 'E010_CI_RECONCILIATION');
@@ -1037,7 +1042,10 @@ function auditPhase(repo, directory, phase, meta, selected, harness, sources, ad
       add(phase + '/fixture-readiness.json', readiness);
     }
     if (observations.focus.length) add(phase + '/focus.json', observations.focus);
-    if (row.diagnostic === 'us69-us610') add(phase + '/timeout-timeline.json', validateTimeline(native));
+    if (focal) {
+      add(phase + '/diagnostic-plan.json', harness.diagnosticRPlan);
+      add(phase + '/timeout-timeline.json', validateTimeline(native));
+    }
     add(phase + '/result.json', publicBrowser(native, selected, apiContext, repo));
   } else add(phase + '/result.json', publicVitest(native, false, actual, repo));
   return approved;
@@ -1305,6 +1313,7 @@ try {
       await coordinator(stage, { ...common, format: row.format, layer: row.layer, context,
         variant: row.layer === 'R' ? row.ttls.join('/') + ' conforme fixture' : 'seleção conjunta',
         database: row.database ?? 'none', selection: row.selection,
+        ...(row.diagnostic === 'us69-us610' ? { diagnosticR: harness.diagnosticRPlan } : {}),
         ...(selected.browser ? {} : { project: selected.projects[0] }),
         discovery: { executable: 'bash', cwd: '.', args: [script, '--discover-ci', metadataPath, '{evidence}'] },
         execute: testCommand(row, selected, false) }, testEnv);

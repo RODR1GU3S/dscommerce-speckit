@@ -6,6 +6,8 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { isDeepStrictEqual } from 'node:util';
+import TimeoutReporter from './t066-timeout-reporter.cjs';
 
 const repo = fs.realpathSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'));
 const evidenceRoot = path.join(repo, 'target/feature010-evidence');
@@ -234,7 +236,11 @@ function parseReport(file, discovery = false) {
   if (plan.format === 'surefire' && !discovery) return surefireTests(bytes.toString('utf8'));
   const report = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''));
   if (plan.format === 'vitest') return vitestTests(report, discovery);
-  if (plan.format === 'playwright') return playwrightTests(report, discovery);
+  if (plan.format === 'playwright') {
+    const tests = playwrightTests(report, discovery);
+    if (plan.diagnosticR !== undefined) validateDiagnosticRReport(report, tests, discovery);
+    return tests;
+  }
   require010(Array.isArray(report.tests), 'E010_NORMALIZED_REPORT');
   return report.tests.map((test) => {
     const item = identity(test);
@@ -403,7 +409,52 @@ function reconcileC5(discovered, actual, full, configuration) {
   return { ...summary, nativeReported: actual.length,
     excluded: excluded.map(t => ({ ...t, reason: policy.owner ? 'I07 owner focal: known unselected skipped case' : 'C5 excludes @joint6' })) };
 }
+const { focalCase } = TimeoutReporter;
+const diagnosticRPlan = Object.freeze({
+  scope: 'diagnostic-r-focal', functionalSha: 'a7ffb6b8a8b93f8223cb1a99dd631e6d526088b0',
+  nativeId: focalCase.nativeId, file: 'frontend/' + focalCase.path, title: focalCase.title,
+  project: focalCase.project, context: '/api', expected: 1, timeoutMs: 110000, retry: 0, jhExpected: 9,
+});
+
+function validateDiagnosticRPlan(configuration, stage, runId, env) {
+  if (configuration.diagnosticR === undefined) return;
+  require010(isDeepStrictEqual(configuration.diagnosticR, diagnosticRPlan) &&
+    configuration.format === 'playwright' && configuration.layer === 'R' && configuration.context === diagnosticRPlan.context &&
+    isDeepStrictEqual(configuration.selection, ['tests/browser-real']) && stage === 'real-api' &&
+    env.GITHUB_ACTIONS === 'true' && env.GITHUB_JOB === 'consumer' &&
+    /^[1-9][0-9]*$/.test(env.GITHUB_RUN_ID) && /^[1-9][0-9]*$/.test(env.GITHUB_RUN_ATTEMPT) &&
+    runId === ['gha', env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT, env.GITHUB_JOB, stage].join('-'), 'E010_DIAGNOSTIC_R_PLAN');
+}
+
+function validateDiagnosticRReport(report, tests, discovery) {
+  function* specs(suites) {
+    for (const suite of suites) {
+      yield* suite.specs ?? [];
+      yield* specs(suite.suites ?? []);
+    }
+  }
+  const cases = [...specs(report.suites)];
+  const expected = diagnosticRPlan;
+  const [spec] = cases;
+  const project = report.config.projects.find(item => item.name === expected.project);
+  require010(tests.length === expected.expected && cases.length === expected.expected && spec.tests.length === expected.expected &&
+    tests[0].file === expected.file && tests[0].title.replaceAll('\\', '/') === focalCase.file + ' > ' + expected.title &&
+    tests[0].project === expected.project && spec.file === focalCase.file && spec.title === expected.title &&
+    spec.id === expected.nativeId && spec.tests[0].id === expected.nativeId &&
+    project?.metadata?.apiContext === expected.context && project.retries === expected.retry, 'E010_DIAGNOSTIC_R_IDENTITY');
+  const result = spec.tests[0];
+  require010(discovery ? result.results.length === 0 : result.timeout === expected.timeoutMs &&
+    result.results.length === expected.expected && result.results[0].retry === expected.retry, 'E010_DIAGNOSTIC_R_EXECUTION');
+}
+
+function diagnosticRSummary(summary) {
+  return { ...summary, scope: diagnosticRPlan.scope, jointRApproved: false };
+}
+
 function validateSelection(inventory) {
+  // parseReport has already required the single authorized native identity.
+  if (plan.diagnosticR !== undefined) return;
+
   const projects = [...new Set(inventory.map((test) => test.project))].sort();
   let expected;
   if (plan.format === 'vitest') expected = [plan.project];
@@ -517,11 +568,24 @@ function run(planPath, runId, stage) {
     require010(Array.isArray(plan.selection) && plan.selection.length > 0 && Array.isArray(plan.criteria) && plan.criteria.length > 0, 'E010_SELECTION');
     require010(plan.environment && typeof plan.environment.os === 'string' && plan.environment.os.length > 0 && plan.environment.versions && Object.keys(plan.environment.versions).length > 0 && typeof plan.variant === 'string' && typeof plan.database === 'string', 'E010_ENVIRONMENT');
     if (plan.format === 'vitest') require010(plan.project === (plan.layer === 'U' ? 'unit' : 'integration'), 'E010_PROJECT');
+    validateDiagnosticRPlan(plan, stage, runId, process.env);
     scan(Buffer.from(JSON.stringify(plan)));
     json(path.join(step, 'plan.json'), plan);
     for (const file of plan.criteria) repoFile(file);
     const before = sourceInventory('before');
     const revision = git(['rev-parse', 'HEAD'], 'git-head');
+    if (plan.diagnosticR !== undefined) {
+      const parent = spawnSync('git', ['merge-base', '--is-ancestor', diagnosticRPlan.functionalSha, revision], { cwd: repo, stdio: 'ignore' });
+      require010(revision === process.env.GITHUB_SHA && revision !== diagnosticRPlan.functionalSha &&
+        !parent.error && parent.status === 0, 'E010_DIAGNOSTIC_R_SHA');
+      const jhDirectory = path.join(runDirectory, 'jh');
+      noLinks(jhDirectory);
+      const jh = readJson(path.join(jhDirectory, 'reconciliation.json'));
+      const jhIdentity = readJson(path.join(jhDirectory, 'identity.json'));
+      require010(fs.readFileSync(path.join(jhDirectory, 'runner.exit'), 'utf8') === '0\n' && jhIdentity.head === revision &&
+        jh.approved === true && jh.discovered === diagnosticRPlan.jhExpected && jh.reported === diagnosticRPlan.jhExpected &&
+        jh.counts.passed === diagnosticRPlan.jhExpected, 'E010_DIAGNOSTIC_R_JH');
+    }
     json(path.join(step, 'identity.json'), {
       root: repo, branch: git(['branch', '--show-current'], 'git-branch'), head: revision,
       main: git(['rev-parse', 'main'], 'git-main'), status: git(['status', '--short', '--untracked-files=all'], 'git-status'),
@@ -564,7 +628,7 @@ function run(planPath, runId, stage) {
     const summary = c5FullDiscovery ? reconcileC5(inventory, actual, fullInventory, plan)
       : f4Discovery(plan) ? reconcileF4(inventory, actual, fullInventory, plan)
       : reconcileF3(inventory, actual, fullInventory, plan);
-    json(path.join(step, 'reconciliation.json'), summary);
+    json(path.join(step, 'reconciliation.json'), plan.diagnosticR === undefined ? summary : diagnosticRSummary(summary));
     if (invocationFailure) throw invocationFailure;
     const after = sourceInventory('after');
     json(path.join(step, 'sources-after.json'), after);
@@ -592,7 +656,7 @@ function run(planPath, runId, stage) {
 }
 
 // Importing exposes pure reconciliation for later infrastructure exercises without running tools.
-export { scan, f3Discovery, reconcileF3, f4Discovery, reconcileF4, c5Discovery, reconcileC5, reconcile, vitestTests, playwrightTests, surefireTests };
+export { diagnosticRPlan, validateDiagnosticRPlan, validateDiagnosticRReport, diagnosticRSummary, scan, f3Discovery, reconcileF3, f4Discovery, reconcileF4, c5Discovery, reconcileC5, reconcile, vitestTests, playwrightTests, surefireTests };
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     require010(process.argv[2] === 'run' && process.argv.length === 6, 'E010_USAGE');

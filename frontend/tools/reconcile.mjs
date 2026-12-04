@@ -474,8 +474,15 @@ function manifest(exit) {
         require010(entry.isFile(), 'E010_FILE');
         require010(/\.(?:json|xml|txt|log|exit)$/.test(entry.name), 'E010_UNAPPROVED_ARTIFACT');
         const bytes = fs.readFileSync(file);
-        scan(bytes);
-        files.push({ file: path.relative(step, file).split(path.sep).join('/'), size: bytes.length, sha256: digest(bytes) });
+        const relativeFile = path.relative(step, file).split(path.sep).join('/');
+        try { scan(bytes); }
+        catch (error) {
+          if (process.env.GITHUB_JOB === 'red' && error.message === 'E010_SECRET' && relativeFile === 'discovery.json') {
+            write(step + '.manifest-rejection.txt', 'E010_SECRET discovery.json\n');
+          }
+          throw error;
+        }
+        files.push({ file: relativeFile, size: bytes.length, sha256: digest(bytes) });
       }
     }
   }

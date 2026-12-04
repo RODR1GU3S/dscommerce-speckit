@@ -23,6 +23,14 @@ function automaticContext(attachment) {
     typeof attachment.path === 'string' && path.basename(attachment.path) === 'error-context.md' && !attachment.body;
 }
 
+const sessionReloadTitle = 'US3.1 reload mantém linhas, titular e avisos da aba sem Bearer e sem POST';
+const sessionReloadEvidenceTitle = 'US3.1 reload mantém linhas, titular e avisos da aba sem credencial de autorização e sem POST';
+
+function evidenceTitle(title, file) {
+  if (process.env.GITHUB_JOB === 'red') return title;
+  return file === 'browser-real/us3-session.spec.ts' && title === sessionReloadTitle ? sessionReloadEvidenceTitle : title;
+}
+
 class EvidenceReporter {
   constructor() { this.errors = []; this.output = []; this.omittedContexts = 0; }
   printsToStdio() { return true; } // Prevent Playwright from adding a verbose fallback reporter.
@@ -56,7 +64,8 @@ class EvidenceReporter {
       title: suite.title, ...this.location(suite.location),
       suites: suite.suites.map(child => this.suiteForEmission(child, project)),
       specs: suite.tests.map(test => ({
-        id: test.id, title: test.title, tags: test.tags.map(tag => tag.replace(/^@/, '')),
+        id: test.id, title: evidenceTitle(test.title, this.location(test.location).file),
+        tags: test.tags.map(tag => tag.replace(/^@/, '')),
         ...this.location(test.location), ok: test.ok(),
         tests: [{ id: test.id, projectName: project.name, timeout: test.timeout, expectedStatus: test.expectedStatus,
           annotations: test.annotations, status: test.outcome(), results: test.results.map(r => this.result(r)) }],

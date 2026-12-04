@@ -524,6 +524,8 @@ function selection(row) {
   return { browser, projects, testDir };
 }
 
+const focusPath = 'tests/browser-real/us3-session.spec.ts';
+const focusTitle = '^.*US3\\.1 reload ';
 function testCommand(row, selected, discovery) {
   const file = discovery ? 'discovery.json' : 'result.json';
   if (!selected.browser) {
@@ -534,8 +536,9 @@ function testCommand(row, selected, discovery) {
     return { executable: 'node', cwd: 'frontend', args: [...base, ...flags] };
   }
   const context = row.context === '/api' ? '/api' : '';
-  const base = ['node_modules/@playwright/test/cli.js', 'test', selected.testDir,
-    '--config', 'playwright.evidence.config.ts', ...selected.projects.flatMap(project => ['--project', project])];
+  const base = ['node_modules/@playwright/test/cli.js', 'test', row.focal ? focusPath : selected.testDir,
+    '--config', 'playwright.evidence.config.ts', ...selected.projects.flatMap(project => ['--project', project]),
+    ...(row.focal ? ['--grep', focusTitle] : [])];
   const flags = discovery ? ['--list'] : ['--output={evidence}/browser-artifacts'];
   return { executable: 'node', cwd: 'frontend', args: [...base, ...flags], env: {
     CONSUMER_API_CONTEXT: context,
@@ -547,7 +550,8 @@ function testCommand(row, selected, discovery) {
 }
 
 function checkDiscovery(repo, row, selected, report, tests) {
-  const folder = 'frontend/' + selected.testDir;
+  const folder = 'frontend/' + (row.focal ? focusPath : selected.testDir);
+  if (row.focal) requireCi(tests.every(test => new RegExp(focusTitle).test(test.title)), 'E010_CI_DISCOVERY_SELECTION');
   const files = git(repo, ['ls-files', '-z', '--', folder])
     .split('\0').filter(file => file.endsWith(selected.browser ? '.spec.ts' : '.test.ts')).sort();
   requireCi(files.length > 0 && tests.length === row.expected &&
@@ -576,7 +580,7 @@ function checkDiscovery(repo, row, selected, report, tests) {
     }
     requireCi(Object.keys(counts).every(context => counts[context] === row.contexts[context]), 'E010_CI_DISCOVERY_CONTEXT');
   }
-  if (row.layer === 'R') {
+  if (row.layer === 'R' && !row.focal) {
     const contract = readFileSync(join(repo, 'specs/010-jornada-consumidora/contracts/validation-matrix.md'), 'utf8');
     const expected = contract.split('\n').map(line => line.split('|').map(cell => cell.trim()))
       .filter(cells => /^US\d+\.\d+$/.test(cells[1] ?? '') && cells[4]?.split(/\s*,\s*/).includes('R'))
@@ -765,11 +769,18 @@ function readJobExit(runDirectory, label) {
 }
 
 function verifiedPhase(directory, phase, suffix, browser) {
+  function rejectManifest(detail) {
+    const error = new Error('E010_CI_MANIFEST');
+    error.manifestDetail = detail;
+    throw error;
+  }
+  const manifestPath = join(directory, 'manifest.json');
+  if (!exists(manifestPath)) rejectManifest('missing');
   let manifest;
-  try { manifest = JSON.parse(regularBytes(join(directory, 'manifest.json'))); }
-  catch { throw new Error('E010_CI_MANIFEST'); }
-  requireCi(manifest.algorithm === 'sha256' && same(manifest.excludes, ['manifest.json']) &&
-    Array.isArray(manifest.files), 'E010_CI_MANIFEST');
+  try { manifest = JSON.parse(regularBytes(manifestPath)); }
+  catch { rejectManifest('invalid-file-or-json'); }
+  if (!(manifest?.algorithm === 'sha256' && same(manifest.excludes, ['manifest.json']) &&
+    Array.isArray(manifest.files))) rejectManifest('schema');
   const allowed = new Set(phaseFiles);
   if (browser) allowed.add('browser-artifacts/.last-run.json');
   if (phase === 'jh') {
@@ -778,8 +789,10 @@ function verifiedPhase(directory, phase, suffix, browser) {
   }
   const expected = new Map();
   for (const entry of manifest.files) {
-    requireCi(allowed.has(entry.file) && !expected.has(entry.file) && /^[a-f0-9]{64}$/.test(entry.sha256) &&
-      Number.isSafeInteger(entry.size) && entry.size >= 0, 'E010_CI_MANIFEST');
+    if (!allowed.has(entry?.file)) rejectManifest('unexpected-entry');
+    if (expected.has(entry.file)) rejectManifest('duplicate-entry');
+    if (!/^[a-f0-9]{64}$/.test(entry.sha256) || !Number.isSafeInteger(entry.size) || entry.size < 0)
+      rejectManifest('invalid-fingerprint');
     expected.set(entry.file, entry);
   }
   const actual = [];
@@ -796,12 +809,12 @@ function verifiedPhase(directory, phase, suffix, browser) {
       if (entry.name !== 'manifest.json') actual.push(entry.name);
     }
   }
-  requireCi(same(actual.sort(), [...expected.keys()].sort()), 'E010_CI_MANIFEST');
+  if (!same(actual.sort(), [...expected.keys()].sort())) rejectManifest('path-set');
   const verified = (file) => {
     const entry = expected.get(file);
     if (!entry) return null;
     const bytes = regularBytes(join(directory, file));
-    requireCi(bytes.length === entry.size && sha256(bytes) === entry.sha256, 'E010_CI_MANIFEST');
+    if (bytes.length !== entry.size || sha256(bytes) !== entry.sha256) rejectManifest('content');
     return bytes;
   };
   for (const file of actual) verified(file);
@@ -1037,7 +1050,7 @@ function diagnostic(error) {
   return /^E010_[A-Z_]+$/.test(error.message) ? error.message : 'E010_CI_COLLECTION';
 }
 
-async function collectPublication(repo, runDirectory, meta, selected, harness, env) {
+async function collectPublication(repo, runDirectory, meta, selected, harness, env, fullRow) {
   const outcome = env.FEATURE010_CI_EXECUTION_OUTCOME;
   requireCi(['success', 'failure', 'skipped'].includes(outcome) && env.GITHUB_OUTPUT, 'E010_CI_COLLECTION_ENVIRONMENT');
   const { stage, context, runId, matrix: row, checkout } = meta;
@@ -1138,12 +1151,14 @@ async function collectPublication(repo, runDirectory, meta, selected, harness, e
     return sourceCache;
   };
   const phases = {};
+  let rManifestDetail = null;
   if (mainMatches && files.has('metadata.json') && row.layer !== 'build') {
     for (const phase of row.layer === 'R' ? ['jh', stage] : [stage]) {
       const directory = join(runDirectory, phase);
       phases[phase] = exists(directory) && attempt(phase, () => {
         try { return auditPhase(repo, directory, phase, meta, selected, harness, sources, add, readExit); }
         catch (error) {
+          if (phase === stage) rManifestDetail = error.manifestDetail ?? null;
           // An invalid manifest permits only a fixed, independently checked diagnostic.
           const failure = join(directory, 'failure.txt');
           if (error.message === 'E010_CI_MANIFEST' && exists(failure)) {
@@ -1155,6 +1170,49 @@ async function collectPublication(repo, runDirectory, meta, selected, harness, e
       }) === true;
     }
   }
+  attempt('r-phase-receipts', () => {
+    const rDirectory = join(runDirectory, stage);
+    const codeOf = label => {
+      try { return readJobExit(rDirectory, label); } catch { return null; }
+    };
+    add('r-phase-receipts.json', {
+      stage, context, sha: checkout.head, expected: row.expected, jhApproved: phases.jh === true,
+      discoveryNative: codeOf('discovery-native'), discovery: codeOf('discovery.tool'),
+      execution: codeOf('execution.tool'), runner: codeOf('runner'), launcher: exits[stage + '.launcher'],
+      reconciled: phases[stage] === true, manifestDetail: rManifestDetail,
+    });
+  });
+  if (meta.job === 'red') attempt('red-diagnostic', () => {
+    const rDirectory = join(runDirectory, stage);
+    const proof = JSON.parse(regularBytes(join(runDirectory, 'r-red-discovery.json')));
+    requireCi(proof.discovered === fullRow.expected && same(proof.projects, fullRow.projects) && proof.blocked === 3, 'E010_R_DIAG_RED');
+    requireCi(regularBytes(join(rDirectory, 'discovery.stderr.log')).toString() === 'E010_SECRET\n' &&
+      regularBytes(join(rDirectory, 'failure.txt')).toString() === 'E010_DISCOVERY_FAILED\n' &&
+      regularBytes(join(runDirectory, stage + '.manifest-rejection.txt')).toString() === 'E010_SECRET discovery.json\n' &&
+      !exists(join(rDirectory, 'manifest.json')) && !exists(join(rDirectory, 'execution.tool.exit')) &&
+      !exists(join(rDirectory, 'execution.exit-unavailable.txt')), 'E010_R_DIAG_RED');
+    const discoveryNativeExit = readJobExit(rDirectory, 'discovery-native');
+    const discoveryExit = receipt(regularBytes(join(rDirectory, 'discovery.tool.exit')));
+    const runnerExit = receipt(regularBytes(join(rDirectory, 'runner.exit')));
+    requireCi(discoveryNativeExit === 0 && discoveryExit === 70 && runnerExit === 70 && phases.jh === true, 'E010_R_DIAG_RED');
+    add('r-diagnostic.json', { phase: 'discovery', discovered: proof.discovered, expected: fullRow.expected,
+      projects: proof.projects, blocked: proof.blocked, discoveryNativeExit, discoveryExit, runnerExit,
+      launcherExit: exits[stage + '.launcher'], executionExit: null, reconciliation: null, jhApproved: true,
+      discoveryCode: 'E010_SECRET', launcherCode: 'E010_DISCOVERY_FAILED',
+      manifest: { name: stage + '/manifest.json', state: 'not-created', reason: 'E010_SECRET', rejectedFile: 'discovery.json' },
+      transferExit: JSON.parse(files.get('sandbox.json').toString()).transferExit, context, sha: checkout.head });
+  });
+  if (meta.job === 'consumer' && outcome === 'success') attempt('r-full-discovery', () => {
+    const directory = join(runDirectory, 'r-full-discovery');
+    requireCi(readJobExit(directory, 'discovery-native') === 0, 'E010_CI_DISCOVERY_STATUS');
+    const bytes = regularBytes(join(directory, 'discovery.json'));
+    harness.scan(bytes);
+    const report = JSON.parse(bytes);
+    const tests = harness.playwrightTests(report, true);
+    const proof = checkDiscovery(repo, fullRow, selection(fullRow), report, tests);
+    add('r-full-discovery.json', { ...proof, expected: fullRow.expected, discoveryExit: 0, context, sha: checkout.head });
+    add('r-full-inventory.json', { tests });
+  });
   if (outcome === 'success') {
     if (!isolated || !mainMatches || !files.has('metadata.json') || !labels.every(label => exits[label] === 0) ||
         (row.layer !== 'build' && (phases[stage] !== true || (row.layer === 'R' && phases.jh !== true)))) {
@@ -1201,6 +1259,11 @@ try {
   requireCi(/^target\/feature010-evidence\/gha-[a-z0-9_-]{1,92}\/ci-metadata\.json$/.test(metadataPath ?? '') &&
     realpathSync(metadataPath) === resolve(metadataPath), 'E010_CI_LAYOUT');
   const meta = mode === '--collect-ci' ? JSON.parse(regularBytes(resolve(metadataPath))) : readJson(metadataPath);
+  const fullRow = meta.matrix;
+  requireCi(meta.ref === 'refs/heads/diagnostic/t066-r-manifest-512' && ['red', 'consumer'].includes(meta.job) &&
+    fullRow.layer === 'R' && fullRow.expected === 168, 'E010_CI_MATRIX');
+  if (meta.job === 'consumer') meta.matrix = { ...fullRow, focal: true, expected: browsers.length,
+    projects: Object.fromEntries(Object.keys(fullRow.projects).map(project => [project, 1])) };
   const { matrix: row, stage, context, runId } = meta;
   requireCi(/^[a-z][a-z0-9_-]{0,63}$/.test(stage ?? '') && /^gha-[a-z0-9_-]{1,92}$/.test(runId ?? '') &&
     runId === ['gha', env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT, env.GITHUB_JOB, stage].join('-') &&
@@ -1220,7 +1283,7 @@ try {
 
   if (mode === '--collect-ci') {
     requireCi(args.length === 0, 'E010_CI_USAGE');
-    await collectPublication(repo, runDirectory, meta, selected, harness, env);
+    await collectPublication(repo, runDirectory, meta, selected, harness, env, fullRow);
   } else if (mode === '--discover-ci') {
     requireCi(selected && args.length === 1 && args[0] === evidence && realpathSync(evidence) === evidence,
       'E010_CI_DISCOVERY_LAYOUT');
@@ -1229,9 +1292,24 @@ try {
     const discoveryEnv = { ...env, ...Object.fromEntries(Object.entries(spec.env ?? {}).map(([key, value]) => [key, expand(value)])) };
     await command(evidence, 'discovery-native', spec.executable, spec.args.map(expand), { cwd: root, env: discoveryEnv });
     const bytes = readFileSync(join(evidence, 'discovery.json'));
-    scan(bytes);
     const report = JSON.parse(bytes);
-    const tests = selected.browser ? playwrightTests(report, true) : vitestTests(report, true, selected.projects[0]);
+    try { scan(bytes); }
+    catch (error) {
+      if (meta.job === 'red' && error.message === 'E010_SECRET') {
+        const tests = playwrightTests(report, true);
+        const selection = checkDiscovery(repo, row, selected, report, tests);
+        const blocked = tests.filter(test => {
+          try { scan(Buffer.from(test.title)); return false; }
+          catch (error) { if (error.message !== 'E010_SECRET') throw error; return true; }
+        });
+        requireCi(blocked.every(test => test.file === 'frontend/' + focusPath && new RegExp(focusTitle).test(test.title)),
+          'E010_CI_DISCOVERY_SELECTION');
+        writeJson(join(runDirectory, 'r-red-discovery.json'), { ...selection, blocked: blocked.length });
+      }
+      throw error;
+    }
+    requireCi(meta.job !== 'red', 'E010_R_DIAG_RED_NOT_REPRODUCED');
+    const tests = playwrightTests(report, true);
     writeJson(join(evidence, 'selection-validated.json'), checkDiscovery(repo, row, selected, report, tests));
   } else {
     requireCi(args.length === 0, 'E010_CI_USAGE');
@@ -1273,6 +1351,18 @@ try {
         requireCi(auditPhase(repo, jhDirectory, 'jh', meta, selected, harness,
           () => sourceFingerprints(repo), () => {}, label => readJobExit(runDirectory, label)), 'E010_CI_JH_GATE');
         testEnv = { ...env, CONSUMER010_TEST_CLASSPATH: jh.classpath };
+        if (row.focal) {
+          const directory = join(runDirectory, 'r-full-discovery');
+          mkdirSync(directory, { mode: 0o700 });
+          const spec = testCommand(fullRow, selection(fullRow), true);
+          const expand = value => value.replaceAll('{evidence}', directory);
+          const discoveryEnv = Object.fromEntries(Object.entries(spec.env).map(([key, value]) => [key, expand(value)]));
+          await command(directory, 'discovery-native', spec.executable, spec.args.map(expand), { cwd: root, env: discoveryEnv });
+          const bytes = regularBytes(join(directory, 'discovery.json'));
+          scan(bytes);
+          const report = JSON.parse(bytes);
+          checkDiscovery(repo, fullRow, selection(fullRow), report, playwrightTests(report, true));
+        }
       }
       if (selected.browser) {
         // System libraries must come from the runner environment. Install only browser binaries here.

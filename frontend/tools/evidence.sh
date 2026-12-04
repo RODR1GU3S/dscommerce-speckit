@@ -130,7 +130,7 @@ if [[ "$#" -eq 2 && "$1" == --sandbox-ci ]]; then
   umask 077
   metadata=$2
   diag_mode=${FEATURE010_HOME_PROFILE:-}
-  [[ "$diag_mode" == red || "$diag_mode" == green ]] || exit 70
+  [[ "$diag_mode" == red || "$diag_mode" == green || "$diag_mode" == maven ]] || exit 70
   workspace=$(pwd -P)
   if ! [[ "$metadata" =~ ^target/feature010-evidence/gha-[a-z0-9_-]{1,92}/ci-metadata\.json$ &&
           -f "$metadata" && ! -L "$metadata" && "$workspace" == "$GITHUB_WORKSPACE" &&
@@ -161,6 +161,9 @@ if [[ "$#" -eq 2 && "$1" == --sandbox-ci ]]; then
     fi
     if [[ "$volume_created" == true ]]; then
       docker volume rm "$volume" > /dev/null 2>&1 || cleaned=false
+    fi
+    if [[ "$provision_exit" == 0 ]] && docker image inspect "$image" >/dev/null 2>&1; then
+      docker image rm "$image" >/dev/null 2>&1 || cleaned=false
     fi
     rm -rf -- "$private" || cleaned=false
     printf '{"image":"%s","provisionExit":%s,"candidateExit":%s,"transferExit":%s,"isolated":%s,"cleaned":%s}\n' \
@@ -253,11 +256,24 @@ if [[ "$2" == red ]]; then
   printf '%s\n' "$rc" >"${1%/*}/validation.exit"
   exit "$rc"
 fi
+if [[ "$2" == maven ]]; then
+  node frontend/tools/t066-home-diagnostic.cjs maven-env red
+  red_rc=0
+  node frontend/tools/t066-home-diagnostic.cjs maven-segments || red_rc=$?
+  printf '%s\n' "$red_rc" >"${1%/*}/maven-red.exit"
+fi
 new_home="$GITHUB_WORKSPACE/target/feature010-home"
 [[ -d target && ! -L target && "$(realpath -e -- target)" == "$GITHUB_WORKSPACE/target" ]] || exit 70
 git check-ignore --quiet -- "$new_home" || exit 70
 mkdir -m 0700 -- "$new_home"
 export HOME="$new_home"
+if [[ "$2" == maven ]]; then
+  node frontend/tools/t066-home-diagnostic.cjs maven-env green
+  rc=0
+  node frontend/tools/t066-home-diagnostic.cjs maven-segments || rc=$?
+  printf '%s\n' "$rc" >"${1%/*}/validation.exit"
+  exit "$rc"
+fi
 node frontend/tools/t066-home-diagnostic.cjs green-env
 exec bash frontend/tools/evidence.sh --run-ci "$1"
 T066_LAUNCH

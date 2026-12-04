@@ -5,10 +5,11 @@ const { createRequire } = require('node:module');
 const { createHash } = require('node:crypto');
 const assert = require('node:assert/strict');
 const { HOME, GITHUB_WORKSPACE: workspace } = process.env;
-const modes = ['red', 'green'];
+const segments = require('./t066-maven-segments.cjs');
+const modes = ['red', 'green', 'maven'];
 const browsers = ['chromium', 'firefox', 'webkit'];
 const variables = ['MAVEN_USER_HOME', 'PLAYWRIGHT_BROWSERS_PATH', 'XDG_CACHE_HOME'];
-const operations = new Set(['environment','probe','java','npm','install','maven',...browsers]);
+const operations = new Set(['environment','probe','java','npm','install','maven','environment-red','environment-green','probe-red','probe-green','maven-red','maven-green',...browsers]);
 const expectedHome = {red: '/tmp/feature010-home', green: workspace && p.join(workspace, 'target/feature010-home')};
 const reason = value => /EACCES|permission denied|operation not permitted/i.test(value) ? 'permission'
   : /ENOENT|not found|does not exist/i.test(value) ? 'missing' : 'other';
@@ -40,7 +41,7 @@ function file(path, label) {
   return {path:label, uid:stat.uid, gid:stat.gid, mode:(stat.mode & 0o777).toString(8), mount:mount(path)};
 }
 
-function env(mode) {
+function env(mode, segmented = false) {
   assert.equal(HOME,expectedHome[mode]);
   const indirect=Object.fromEntries(variables.map(key=>[key,process.env[key]===undefined?'unset':'set']));
   assert(Object.values(indirect).every(value=>value==='unset'));
@@ -48,14 +49,14 @@ function env(mode) {
   const cfg=run('git',['config','--local','--name-only','--get-regexp','^(credential\\.|http\\..*\\.extraheader|remote\\..*\\.url)']);
   const index=execFileSync('git',['ls-files','--stage','mvnw'],{cwd:workspace,encoding:'utf8'}).split(/\s+/)[0];
   assert(raw.exit===0&&raw.stdout===''&&cfg.exit===1&&cfg.stdout===''&&index==='100755');
-  emit({op:'environment',exit:0,home:file(HOME,mode==='red'?'/tmp/feature010-home':'volume/target/feature010-home'),
+  emit({op:segmented?'environment-'+mode:'environment',exit:0,home:file(HOME,mode==='red'?'/tmp/feature010-home':'volume/target/feature010-home'),
     tmp:mount('/tmp'),index,wrapper:file(p.join(workspace,'mvnw'),'mvnw'),variables:indirect,clean:true,credentialConfig:false});
   const fixture=p.join(HOME,'.t066-exec');
   fs.copyFileSync('/usr/bin/true',fixture,fs.constants.COPYFILE_EXCL);
   fs.chmodSync(fixture,0o700);
   try {
     const check=run('/bin/sh',['-c','exec "$1"','sh',fixture]);
-    emit({op:'probe',...receipt(check),file:file(fixture,'.t066-exec')});
+    emit({op:segmented?'probe-'+mode:'probe',...receipt(check),file:file(fixture,'.t066-exec')});
     assert.equal(check.exit,mode==='red'?126:0);
   } finally {fs.unlinkSync(fixture);}
 }
@@ -148,7 +149,11 @@ function validMount(m){
 }
 function validate(row){
   assert(operations.has(row.op)&&Number.isInteger(row.exit)&&row.exit>=0&&row.exit<=255);
-  if(row.op==='environment'){
+  if (['maven-red', 'maven-green'].includes(row.op)) {
+    segments.validate(row, validFile);
+    return;
+  }
+  if (['environment', 'environment-red', 'environment-green'].includes(row.op)) {
     keyset(row,['op','exit','home','tmp','index','wrapper','variables','clean','credentialConfig']);
     validFile(row.home);validFile(row.wrapper);validMount(row.tmp);
     keyset(row.variables,variables);
@@ -157,7 +162,7 @@ function validate(row){
     return;
   }
   assert(['ok','permission','missing','other'].includes(row.reason));
-  if(row.op==='probe'){
+  if (['probe', 'probe-red', 'probe-green'].includes(row.op)) {
     keyset(row,['op','exit','reason','file']);
     validFile(row.file);
   }else if(row.op==='maven'){
@@ -212,8 +217,30 @@ function publish(which,metaPath){
     redConfirmed(map)&&probe?.exit===126&&probe.reason==='permission'&&['java','npm','install'].every(key=>map.get(key)?.exit===0)
     : probe?.exit===0&&browsers.every(name=>{const x=map.get(name);return x?.exit===0&&x.launch&&x.navigate&&x.evaluate&&x.close&&x.binary?.mount.noexec===false;})&&
       (meta.stage.startsWith('real-') ? map.get('maven')?.version==='3.9.16'&&map.get('maven')?.exit===0&&map.get('maven')?.binary?.mount.noexec===false : true);
-  const approved=Boolean(initial&&runtime&&sandbox?.isolated&&sandbox.cleaned&&sandbox.provisionExit===0&&sandbox.transferExit===0&&
-    sandbox.candidateExit===(rejection?126:0));
+  const segmentEnvironment = (profile, noexec, probeExit) => {
+    const entry = map.get('environment-' + profile);
+    const check = map.get('probe-' + profile);
+    return entry?.exit === 0 && entry.tmp.noexec && entry.tmp.nosuid && entry.tmp.nodev &&
+      entry.home?.uid === 2000 && entry.home?.gid === 2000 && entry.home?.mode === '700' &&
+      entry.home.mount.noexec === noexec && entry.wrapper?.mode === '700' && !entry.wrapper.mount.noexec &&
+      check?.exit === probeExit;
+  };
+  const matchesReceipt = (name, value) => {
+    const filename = p.join(p.dirname(metaPath), name);
+    return fs.existsSync(filename) && fs.readFileSync(filename, 'utf8') === String(value) + '\n';
+  };
+  const redMaven = map.get('maven-red');
+  const greenMaven = map.get('maven-green');
+  const gate = which === 'maven' && segmentEnvironment('red', true, 126) &&
+    segmentEnvironment('green', false, 0) && redMaven && matchesReceipt('maven-red.exit', redMaven.exit) && greenMaven?.exit === 0 &&
+    greenMaven.version === '3.9.16' && greenMaven.binary?.uid === 2000 && greenMaven.binary?.gid === 2000 &&
+    !greenMaven.binary.mount.noexec && (Number.parseInt(greenMaven.binary.mode, 8) & 0o100) !== 0 &&
+    greenMaven.operations.map(row => row.tool).join(',') === segments.tools.join(',') &&
+    greenMaven.operations.every(row => row.exit === 0) &&
+    greenMaven.operations.find(row => row.tool === 'wget').bytes > 0 &&
+    matchesReceipt('validation.exit', 0);
+  const approved=Boolean((which === 'maven' ? gate : initial && runtime) && sandbox?.isolated && sandbox.cleaned &&
+    sandbox.provisionExit === 0 && sandbox.transferExit === 0 && sandbox.candidateExit === (rejection ? 126 : 0));
   const sha=process.env.GITHUB_SHA, runId=process.env.GITHUB_RUN_ID,attempt=process.env.GITHUB_RUN_ATTEMPT;
   assert(/^[a-f0-9]{40}$/.test(sha)&&/^\d+$/.test(runId)&&/^\d+$/.test(attempt)&&meta.checkout.head===sha);
   assert(['controlled-root','controlled-api','real-root','real-api'].includes(meta.stage));
@@ -228,6 +255,8 @@ function publish(which,metaPath){
 async function main(){
   const [command,a,b]=process.argv.slice(2);
   if(command==='red')return red();
+  if (command === 'maven-env') { assert(['red', 'green'].includes(a)); env(a, true); return 0; }
+  if (command === 'maven-segments') return segments.measure({ home: HOME, workspace, emit, describe: file });
   if(command==='green-env'){env('green');return 0;}
   if(command==='green-maven')return maven().exit;
   if(command==='green-smoke')return (await smoke()).every(row=>row.exit===0)?0:1;

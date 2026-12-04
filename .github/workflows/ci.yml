@@ -1,4 +1,4 @@
-name: T066 HOME noexec Focal 5.9
+name: T066 Maven Wrapper Focal 5.10
 
 "on":
   workflow_dispatch:
@@ -9,7 +9,7 @@ permissions:
 jobs:
   red:
     if: github.ref == 'refs/heads/diagnostic/t066-home-59' && github.event_name == 'workflow_dispatch'
-    name: T066 HOME / red / ${{ matrix.stage }}
+    name: T066 Maven / segmentos / ${{ matrix.stage }}
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.minutes }}
     strategy:
@@ -59,36 +59,19 @@ jobs:
         id: validate
         continue-on-error: true
         env:
-          FEATURE010_HOME_PROFILE: red
+          FEATURE010_HOME_PROFILE: maven
           FEATURE010_CI_METADATA: ${{ steps.prepare.outputs.metadata-file }}
         run: exec bash frontend/tools/evidence.sh --sandbox-ci "$FEATURE010_CI_METADATA"
-      - name: Reconciliar e empacotar evidências sanitizadas
-        id: collect
-        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        env:
-          FEATURE010_CI_METADATA: ${{ steps.prepare.outputs.metadata-file }}
-          FEATURE010_CI_EXECUTION_OUTCOME: ${{ steps.validate.outcome }}
-        run: exec bash frontend/tools/evidence.sh --collect-ci "$FEATURE010_CI_METADATA"
-      - name: Publicar pacote de evidências da tentativa
-        if: ${{ !cancelled() && steps.collect.outputs.bundle != '' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          path: ${{ steps.collect.outputs.bundle }}
-          archive: false
-          if-no-files-found: error
-          overwrite: false
-          include-hidden-files: false
-          retention-days: 14
       - name: Validar e preparar diagnóstico sanitizado do HOME
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         env:
           FEATURE010_CI_METADATA: ${{ steps.prepare.outputs.metadata-file }}
-        run: node frontend/tools/t066-home-diagnostic.cjs publish red "$FEATURE010_CI_METADATA"
+        run: node frontend/tools/t066-home-diagnostic.cjs publish maven "$FEATURE010_CI_METADATA"
       - name: Publicar diagnóstico sanitizado do HOME
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: t066-home-red-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.stage }}
+          name: t066-maven-segments-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.stage }}
           path: ${{ runner.temp }}/t066-home-publication/
           if-no-files-found: error
           retention-days: 14

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.vite/
+.vitest/
+*.tsbuildinfo
+*.log
+.env*

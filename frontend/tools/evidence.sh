@@ -504,7 +504,9 @@ function selection(row) {
   const kind = { U: 'unit', I: 'integration', B: 'controlled', R: 'real' }[layer];
   requireCi(typeof kind === 'string', 'E010_CI_MATRIX');
   const browser = layer === 'B' || layer === 'R';
-  const testDir = 'tests/' + (browser ? 'browser-' : '') + kind;
+  const diagnostic = ['failure', 'cancel'].includes(row.control);
+  requireCi(row.control === undefined || (diagnostic && layer === 'U' && row.expected === 16), 'E010_CI_MATRIX');
+  const testDir = diagnostic ? 'tests/unit/attempt-preparation.test.ts' : 'tests/' + (browser ? 'browser-' : '') + kind;
   const projects = browser ? browsers.map(name => kind + '-' + name) : [kind];
   requireCi((browser ? ['root', '/api'].includes(context) : context === 'none') &&
     stage === (browser ? kind + (context === 'root' ? '-root' : '-api') : kind) &&
@@ -527,11 +529,16 @@ function selection(row) {
 function testCommand(row, selected, discovery) {
   const file = discovery ? 'discovery.json' : 'result.json';
   if (!selected.browser) {
+    const failure = !discovery && row.control === 'failure';
+    const cancellation = !discovery && row.control === 'cancel';
+    const config = failure ? 'tools/t066-control-failure.config.ts' : 'vitest.config.ts';
     const base = ['node_modules/vitest/vitest.mjs', discovery ? 'list' : 'run',
-      '--config', 'vitest.config.ts', '--project', selected.projects[0], selected.testDir];
+      '--config', config, '--project', selected.projects[0], selected.testDir];
     const flags = discovery ? ['--no-static-parse', '--json={evidence}/' + file] :
       ['--reporter=json', '--outputFile.json={evidence}/' + file];
-    return { executable: 'node', cwd: 'frontend', args: [...base, ...flags] };
+    if (cancellation) flags.push('--reporter=./tools/t066-control-cancel-reporter.mjs');
+    return { executable: 'node', cwd: 'frontend', args: [...base, ...flags],
+      ...(cancellation ? { env: { FEATURE010_DIAG_MARKER: '{evidence}/../control-ready.txt' } } : {}) };
   }
   const context = row.context === '/api' ? '/api' : '';
   const base = ['node_modules/@playwright/test/cli.js', 'test', selected.testDir,
@@ -1029,7 +1036,20 @@ function auditPhase(repo, directory, phase, meta, selected, harness, sources, ad
     }
     if (observations.focus.length) add(phase + '/focus.json', observations.focus);
     add(phase + '/result.json', publicBrowser(native, selected, apiContext, repo));
-  } else add(phase + '/result.json', publicVitest(native, false, actual, repo));
+  } else {
+    if (row.control === 'failure') {
+      const failed = native.testResults.flatMap(suite => suite.assertionResults).filter(test => test.status === 'failed');
+      const code = 'E010_DIAG_INDUCED_AFTER_CASE';
+      requireCi(exits['execution.tool.exit'] === 1 && runner === 1 && !summary.approved &&
+        summary.counts.passed === 15 && summary.counts.failed === 1 && !summary.missing.length &&
+        !summary.unexpected.length && !summary.duplicates.length && failed.length === 1 &&
+        failed[0].title === 'detaches and deeply freezes the exact identity and price observation without retaining credentials' &&
+        failed[0].failureMessages.some(message => typeof message === 'string' && message.includes(code)), 'E010_CI_DIAG_FAILURE');
+      add(phase + '/induced-failure.json', { code, hook: 'afterEach', discovered: summary.discovered, reported: summary.reported,
+        failed: summary.counts.failed, executionExit: exits['execution.tool.exit'], runnerExit: runner });
+    }
+    add(phase + '/result.json', publicVitest(native, false, actual, repo));
+  }
   return approved;
 }
 
@@ -1202,6 +1222,7 @@ try {
     realpathSync(metadataPath) === resolve(metadataPath), 'E010_CI_LAYOUT');
   const meta = mode === '--collect-ci' ? JSON.parse(regularBytes(resolve(metadataPath))) : readJson(metadataPath);
   const { matrix: row, stage, context, runId } = meta;
+  requireCi(meta.ref === 'refs/heads/diagnostic/t066-controls-520' && meta.event === 'workflow_dispatch' && ['failure', 'cancel'].includes(row.control), 'E010_CI_DIAG_SCOPE');
   requireCi(/^[a-z][a-z0-9_-]{0,63}$/.test(stage ?? '') && /^gha-[a-z0-9_-]{1,92}$/.test(runId ?? '') &&
     runId === ['gha', env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT, env.GITHUB_JOB, stage].join('-') &&
     meta.feature === '010' && meta.featureDirectory === 'specs/010-jornada-consumidora' &&

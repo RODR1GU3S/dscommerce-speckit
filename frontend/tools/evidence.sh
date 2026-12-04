@@ -149,18 +149,45 @@ if [[ "$#" -eq 2 && "$1" == --sandbox-ci ]]; then
   isolation=false
   volume_created=false
   container_started=false
+  focal_trace="$RUNNER_TEMP/t066-focal-trace.txt"
+  focal_record() {
+    printf '%s %s %s\n' "$1" "$2" "${3:-none}" >>"$focal_trace" || :
+  }
+  focal_kind() {
+    local log=$1
+    if grep -qiE 'permission denied|operation not permitted|access is denied' "$log"; then
+      printf permission
+    elif grep -qiE 'read-only file system' "$log"; then
+      printf readonly
+    elif grep -qiE 'could not find the file|no such file|not found|cannot stat' "$log"; then
+      printf missing
+    elif grep -qE 'metadata missing|metadata changed|unexpected path|destination collision|unsafe path|unexpected archive member' "$log"; then
+      printf archive-policy
+    elif grep -qE 'ReadError|empty file|unexpected end of data|invalid header' "$log"; then
+      printf archive-stream
+    else
+      printf other
+    fi
+  }
   cleanup() {
-    local exit_code=$? cleaned=true
+    local exit_code=$? cleaned=true rc=0
     trap - EXIT
     set +e
     if [[ "$container_started" == true ]] &&
        docker inspect "$container" > /dev/null 2>&1; then
-      docker rm -f "$container" > /dev/null 2>&1 || cleaned=false
+      rc=0
+      docker rm -f "$container" > /dev/null 2>&1 || { rc=$?; cleaned=false; }
+      focal_record remove-container "$rc"
     fi
     if [[ "$volume_created" == true ]]; then
-      docker volume rm "$volume" > /dev/null 2>&1 || cleaned=false
+      rc=0
+      docker volume rm "$volume" > /dev/null 2>&1 || { rc=$?; cleaned=false; }
+      focal_record remove-volume "$rc"
     fi
-    rm -rf -- "$private" || cleaned=false
+    rc=0
+    rm -rf -- "$private" || { rc=$?; cleaned=false; }
+    focal_record remove-private "$rc"
+    if [[ "$cleaned" == true ]]; then focal_record cleanup 0; else focal_record cleanup 70; fi
     printf '{"image":"%s","provisionExit":%s,"candidateExit":%s,"transferExit":%s,"isolated":%s,"cleaned":%s}\n' \
       "$base" "$provision_exit" "$candidate_exit" "$transfer_exit" "$isolation" "$cleaned" \
       > "$run_directory/sandbox.json" || { if (( exit_code == 0 )); then exit_code=70; fi; }
@@ -169,6 +196,7 @@ if [[ "$#" -eq 2 && "$1" == --sandbox-ci ]]; then
       printf 'E010_CI_SANDBOX provision=%s candidate=%s transfer=%s\n' \
         "$provision_exit" "$candidate_exit" "$transfer_exit" >&2
     fi
+    focal_record supervisor "$exit_code"
     exit "$exit_code"
   }
   trap cleanup EXIT
@@ -233,18 +261,45 @@ awk '/^NoNewPrivs:/ { nnp=$2==1 } /^Cap(Inh|Prm|Eff|Bnd|Amb):/ {
    ! -e /run/docker.sock && ! -e /run/containerd/containerd.sock &&
    ! -e /run/podman/podman.sock ]] || exit 70
 printf '%s\n' E010_CI_ISOLATED
-exec >/dev/null 2>&1
+# Emit only fixed operation names, exit codes and reason categories.
+focal_step() {
+  local label=$1 rc=0 stderr kind=none
+  shift
+  stderr=$("$@" 2>&1 >/dev/null) || rc=$?
+  if (( rc != 0 )); then
+    case "$stderr" in
+      *"Permission denied"*|*"Operation not permitted"*) kind=permission ;;
+      *"Read-only file system"*) kind=readonly ;;
+      *"No such file"*|*"not found"*) kind=missing ;;
+      *"dubious ownership"*) kind=git-ownership ;;
+      *) kind=other ;;
+    esac
+  fi
+  printf '%s %s %s\n' "$label" "$rc" "$kind"
+  return "$rc"
+}
+focal_check_head() { [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] || return 70; }
+focal_check_workdir() { [[ "$(pwd -P)" == "$GITHUB_WORKSPACE" && -w . ]]; }
+focal_check_input() { [[ -r /input/source.bundle && -r /input/feature.json && -r /input/ci-metadata.json ]]; }
+focal_step check-workdir focal_check_workdir || :
+focal_step check-input focal_check_input || :
+focal_step check-git command -v git || :
+focal_step check-node command -v node || :
+focal_step check-npm command -v npm || :
 export HOME=/tmp/feature010-home
-mkdir "$HOME"
+focal_step mkdir-home mkdir "$HOME"
 if [[ -x /opt/java/bin/java ]]; then export JAVA_HOME=/opt/java; fi
-git init --quiet
-git fetch --quiet --no-tags /input/source.bundle HEAD refs/remotes/origin/main:refs/remotes/origin/main
-git checkout --quiet --detach FETCH_HEAD
-[[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] || exit 70
-git update-ref refs/heads/main refs/remotes/origin/main
-cp -- /input/feature.json .specify/feature.json
-mkdir -p "${1%/*}"
-cp -- /input/ci-metadata.json "$1"
+focal_step git-init git init --quiet
+focal_step git-fetch git fetch --quiet --no-tags /input/source.bundle HEAD refs/remotes/origin/main:refs/remotes/origin/main
+focal_step git-checkout git checkout --quiet --detach FETCH_HEAD
+focal_step verify-head focal_check_head
+focal_step git-main git update-ref refs/heads/main refs/remotes/origin/main
+focal_step copy-feature cp -- /input/feature.json .specify/feature.json
+focal_step mkdir-receipts mkdir -p "${1%/*}"
+focal_step copy-metadata cp -- /input/ci-metadata.json "$1"
+printf '%s\n' 'run-ci-invoke 0 none'
+# Stderr is held privately on the host and only recognized receipts are published.
+exec >/dev/null
 exec bash frontend/tools/evidence.sh --run-ci "$1"
 T066_LAUNCH
 
@@ -309,12 +364,18 @@ T066_IMPORT
   provision_exit=0
   docker build --pull --build-arg "BASE=$base" --build-arg "BROWSER=$browser" \
     -t "$image" "$private/build" >"$private/build.log" 2>&1 || provision_exit=$?
+  focal_record provision "$provision_exit"
   (( provision_exit == 0 )) || exit "$provision_exit"
-  docker volume create "$volume" >"$private/volume.log" 2>&1
+  volume_exit=0
+  docker volume create "$volume" >"$private/volume.log" 2>&1 || volume_exit=$?
+  focal_record create-volume "$volume_exit"
+  (( volume_exit == 0 )) || exit "$volume_exit"
   volume_created=true
   docker run --rm --network none --user 0:0 --read-only --entrypoint /usr/bin/install \
     --mount "type=volume,src=$volume,dst=/work" "$image" -d -m 0700 -o 2000 -g 2000 /work \
-    >"$private/volume-init.log" 2>&1
+    >"$private/volume-init.log" 2>&1 || volume_exit=$?
+  focal_record init-volume "$volume_exit"
+  (( volume_exit == 0 )) || exit "$volume_exit"
   container_started=true
   candidate_exit=0
   docker run --name "$container" --init --user 2000:2000 --cap-drop ALL --security-opt no-new-privileges \
@@ -325,12 +386,42 @@ T066_IMPORT
     --env GITHUB_SHA --env GITHUB_JOB --env GITHUB_RUN_ID --env GITHUB_RUN_ATTEMPT --env RUNNER_TRACKING_ID \
     "$image" bash /input/launch.sh "$metadata" >"$private/candidate.stdout" 2>"$private/candidate.stderr" \
     || candidate_exit=$?
-  if [[ "$(docker inspect --format '{{.State.Status}}' "$container" 2>/dev/null)" == exited ]] &&
-     printf '%s\n' E010_CI_ISOLATED | cmp -s - "$private/candidate.stdout"; then
+  focal_record candidate "$candidate_exit"
+  inspect_exit=0
+  container_state=$(docker inspect --format '{{.State.Status}}' "$container" 2>/dev/null) || inspect_exit=$?
+  focal_record inspect "$inspect_exit"
+  if [[ "$container_state" == exited ]]; then focal_record container-exited 0; else focal_record container-exited 1; fi
+  marker=
+  IFS= read -r marker <"$private/candidate.stdout" || :
+  if [[ "$container_state" == exited && "$marker" == E010_CI_ISOLATED ]]; then
     isolation=true
-    transfer_exit=0
-    docker cp "$container:$workspace/$run_directory/." - 2>"$private/copy.log" |
-      python3 -I "$private/import.py" "$run_directory" >"$private/import.log" 2>&1 || transfer_exit=$?
+    focal_record isolation 0
+    while IFS= read -r line; do
+      if [[ "$line" =~ ^(check-workdir|check-input|check-git|check-node|check-npm|mkdir-home|git-init|git-fetch|git-checkout|verify-head|git-main|copy-feature|mkdir-receipts|copy-metadata|run-ci-invoke)\ ([0-9]{1,3})\ (none|permission|readonly|missing|git-ownership|other)$ ]]; then
+        focal_record "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
+      fi
+    done <"$private/candidate.stdout"
+    while IFS= read -r line; do
+      if [[ "$line" =~ ^T066_FOCAL\ (run-ci-enter|run-ci-ready|npm-ci|typecheck|build-root|build-api|run-ci-exit)\ ([0-9]{1,3})\ (none|network|permission|missing|other|E010_CI_(COMMAND_FAILED|PREPARATION|PROCESS|LAYOUT|ENVIRONMENT|IDENTITY|MATRIX|CHECKOUT|RECEIPT|USAGE|INTERRUPTED|PROCESS_PLATFORM))$ ]]; then
+        focal_record "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
+      fi
+    done <"$private/candidate.stderr"
+    # Read the aggregate and both component exits before any other command.
+    if docker cp "$container:$workspace/$run_directory/." - 2>"$private/copy.log" |
+      python3 -I "$private/import.py" "$run_directory" >"$private/import.log" 2>&1; then
+      transfer=( "$?" "${PIPESTATUS[@]}" )
+    else
+      transfer=( "$?" "${PIPESTATUS[@]}" )
+    fi
+    transfer_exit=${transfer[0]}
+    copy_kind=none import_kind=none
+    if (( transfer[1] != 0 )); then copy_kind=$(focal_kind "$private/copy.log"); fi
+    if (( transfer[2] != 0 )); then import_kind=$(focal_kind "$private/import.log"); fi
+    focal_record docker-cp "${transfer[1]}" "$copy_kind"
+    focal_record import "${transfer[2]}" "$import_kind"
+    focal_record transfer "$transfer_exit"
+  else
+    focal_record isolation 70
   fi
   (( candidate_exit == 0 )) || exit "$candidate_exit"
   [[ "$isolation" == true && "$transfer_exit" == 0 ]] || exit 70
@@ -360,6 +451,9 @@ const writeJson = (file, value) => write(file, JSON.stringify(value, null, 2) + 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const git = (cwd, argv) => execFileSync('git', argv, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 let validationDirectory;
+function focalRunCi(operation, status, reason = 'none') {
+  if (mode === '--run-ci') process.stderr.write('T066_FOCAL ' + operation + ' ' + status + ' ' + reason + '\n');
+}
 const maxOutput = 64 * 1024 * 1024;
 let interruption;
 let stopActiveProcess;
@@ -475,6 +569,14 @@ async function command(directory, label, executable, argv, options = {}) {
     ? spawnSync(executable, argv, { ...execution, maxBuffer: maxOutput })
     : await ownedProcess(executable, argv, execution);
   const status = result.status;
+  if (['npm-ci', 'typecheck', 'build-root', 'build-api'].includes(label)) {
+    const error = result.stderr?.toString() ?? '';
+    const reason = status === 0 ? 'none'
+      : /EAI_AGAIN|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|ECONNRESET|CERT_|SELF_SIGNED/.test(error) ? 'network'
+      : /EACCES|EPERM|EROFS/.test(error) ? 'permission'
+      : /ENOENT/.test(error) ? 'missing' : 'other';
+    focalRunCi(label, Number.isInteger(status) ? status : 70, reason);
+  }
   try {
     if (Number.isInteger(status)) write(join(directory, label + '.exit'), String(status) + '\n');
     else write(join(directory, label + '.exit-unavailable.txt'), 'E010_EXIT_UNAVAILABLE\n');
@@ -1189,6 +1291,7 @@ async function writePublication(runDirectory, artifactName, files, manifest, out
 }
 
 if (mode !== '--discover-ci') for (const [signal, handler] of interruptHandlers) process.on(signal, handler);
+focalRunCi('run-ci-enter', 0);
 try {
   const repo = realpathSync(process.env.GITHUB_WORKSPACE);
   const env = process.env;
@@ -1233,6 +1336,7 @@ try {
     // Claim this job before installing anything. Replays require a fresh checkout.
     mkdirSync(join(runDirectory, 'ci-execution'), { mode: 0o700 });
     validationDirectory = runDirectory;
+    focalRunCi('run-ci-ready', 0);
     await command(runDirectory, 'npm-ci', 'npm', ['ci'], { cwd: root });
     checkCheckout(repo, meta.checkout.head);
     if (row.layer === 'build') {
@@ -1295,6 +1399,7 @@ try {
     /^E010_[A-Z_]+$/.test(error.message) ? error.message : 'E010_CI_PREPARATION';
   console.error(code);
   process.exitCode = error instanceof CommandFailure ? error.status : 70;
+  focalRunCi('run-ci-exit', process.exitCode, code.split(' ')[0]);
   if (validationDirectory) {
     try { write(join(validationDirectory, 'validation-failure.txt'), code + '\n'); }
     catch { console.error('E010_CI_DIAGNOSTIC'); }

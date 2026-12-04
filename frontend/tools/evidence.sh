@@ -149,6 +149,11 @@ if [[ "$#" -eq 2 && "$1" == --sandbox-ci ]]; then
   isolation=false
   volume_created=false
   container_started=false
+  red_volume="$volume-red"
+  red_container="$container-red"
+  red_volume_created=false
+  red_container_started=false
+  volume_trace="$RUNNER_TEMP/t066-volume-metadata.txt"
   focal_trace="$RUNNER_TEMP/t066-focal-trace.txt"
   focal_record() {
     printf '%s %s %s\n' "$1" "$2" "${3:-none}" >>"$focal_trace" || :
@@ -183,6 +188,16 @@ if [[ "$#" -eq 2 && "$1" == --sandbox-ci ]]; then
       rc=0
       docker volume rm "$volume" > /dev/null 2>&1 || { rc=$?; cleaned=false; }
       focal_record remove-volume "$rc"
+    fi
+    if [[ "$red_container_started" == true ]]; then
+      rc=0
+      docker rm -f "$red_container" > /dev/null 2>&1 || { rc=$?; cleaned=false; }
+      focal_record red-remove-container "$rc"
+    fi
+    if [[ "$red_volume_created" == true ]]; then
+      rc=0
+      docker volume rm "$red_volume" > /dev/null 2>&1 || { rc=$?; cleaned=false; }
+      focal_record red-remove-volume "$rc"
     fi
     rc=0
     rm -rf -- "$private" || { rc=$?; cleaned=false; }
@@ -279,9 +294,24 @@ focal_step() {
   return "$rc"
 }
 focal_check_head() { [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] || return 70; }
-focal_check_workdir() { [[ "$(pwd -P)" == "$GITHUB_WORKSPACE" && -w . ]]; }
+focal_check_workdir() { [[ -d "$GITHUB_WORKSPACE" && "$(pwd -P)" == "$GITHUB_WORKSPACE" ]]; }
+focal_check_write() {
+  local probe
+  probe=$(mktemp -p . .t066-volume.XXXXXXXX) && rm -- "$probe"
+}
+focal_check_clean() {
+  local status
+  status=$(git status --porcelain=v1 --untracked-files=all) && [[ -z "$status" ]]
+}
 focal_check_input() { [[ -r /input/source.bundle && -r /input/feature.json && -r /input/ci-metadata.json ]]; }
-focal_step check-workdir focal_check_workdir || :
+volume_state=$(stat -c '%u %g %a' .)
+printf 'volume-after %s\n' "$volume_state"
+path_exit=0 write_exit=0
+focal_step check-workdir focal_check_workdir || path_exit=$?
+focal_step check-write focal_check_write || write_exit=$?
+if [[ "$2" == green && ( "$volume_state" != '2000 2000 700' || "$path_exit" != 0 || "$write_exit" != 0 ) ]]; then
+  exit 70
+fi
 focal_step check-input focal_check_input || :
 focal_step check-git command -v git || :
 focal_step check-node command -v node || :
@@ -290,10 +320,12 @@ export HOME=/tmp/feature010-home
 focal_step mkdir-home mkdir "$HOME"
 if [[ -x /opt/java/bin/java ]]; then export JAVA_HOME=/opt/java; fi
 focal_step git-init git init --quiet
+if [[ "$2" == red ]]; then exit 0; fi
 focal_step git-fetch git fetch --quiet --no-tags /input/source.bundle HEAD refs/remotes/origin/main:refs/remotes/origin/main
 focal_step git-checkout git checkout --quiet --detach FETCH_HEAD
 focal_step verify-head focal_check_head
 focal_step git-main git update-ref refs/heads/main refs/remotes/origin/main
+focal_step verify-clean focal_check_clean
 focal_step copy-feature cp -- /input/feature.json .specify/feature.json
 focal_step mkdir-receipts mkdir -p "${1%/*}"
 focal_step copy-metadata cp -- /input/ci-metadata.json "$1"
@@ -366,26 +398,108 @@ T066_IMPORT
     -t "$image" "$private/build" >"$private/build.log" 2>&1 || provision_exit=$?
   focal_record provision "$provision_exit"
   (( provision_exit == 0 )) || exit "$provision_exit"
+  # Both candidates use the same image and launch settings. Only the GREEN
+  # candidate's second mount suppresses Docker's copy into the empty volume.
+  init_focal_volume() {
+    docker run --rm --network none --user 0:0 --read-only --entrypoint /usr/bin/install \
+      --mount "type=volume,src=$1,dst=/work" "$image" -d -m 0700 -o 2000 -g 2000 /work
+  }
+  inspect_focal_volume() {
+    # A read-only, no-copy observation cannot initialize or change this volume.
+    docker run --rm --network none --user 2000:2000 --cap-drop ALL \
+      --security-opt no-new-privileges --read-only --entrypoint /bin/bash \
+      --mount "type=volume,src=$1,dst=/work,readonly,volume-nocopy" "$image" -ec '
+        shopt -s dotglob nullglob
+        test -r /work && test -x /work
+        entries=(/work/*)
+        printf "%s %s\n" "$(stat -c "%u %g %a" /work)" "${#entries[@]}"
+      '
+  }
+  launch_focal_candidate() {
+    docker run --name "$1" --init --user 2000:2000 --cap-drop ALL --security-opt no-new-privileges \
+      --read-only --pids-limit 512 --shm-size 512m --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
+      --mount "$2" --workdir "$workspace" \
+      --mount "type=bind,src=$private/input,dst=/input,readonly" \
+      --env CI=true --env GITHUB_ACTIONS=true --env "GITHUB_WORKSPACE=$workspace" \
+      --env GITHUB_SHA --env GITHUB_JOB --env GITHUB_RUN_ID --env GITHUB_RUN_ATTEMPT --env RUNNER_TRACKING_ID \
+      "$image" bash /input/launch.sh "$metadata" "$3"
+  }
+  observe_focal_candidate() {
+    local phase=$1 output=$2 line
+    while IFS= read -r line; do
+      if [[ "$line" =~ ^volume-after\ ([0-9]{1,9}\ [0-9]{1,9}\ [0-7]{3,4})$ ]]; then
+        printf '%s-after %s\n' "$phase" "${BASH_REMATCH[1]}" >>"$volume_trace"
+      elif [[ "$line" =~ ^(check-workdir|check-write|check-input|check-git|check-node|check-npm|mkdir-home|git-init|git-fetch|git-checkout|verify-head|git-main|verify-clean|copy-feature|mkdir-receipts|copy-metadata|run-ci-invoke)\ ([0-9]{1,3})\ (none|permission|readonly|missing|git-ownership|other)$ ]]; then
+        if [[ "$phase" == red ]]; then
+          focal_record "red-${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
+        else
+          focal_record "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
+        fi
+      fi
+    done <"$output"
+  }
+  engine=$(docker version --format '{{.Server.Version}}' 2>/dev/null)
+  image_id=$(docker image inspect "$image" --format '{{.Id}}' 2>/dev/null)
+  [[ "$engine" =~ ^[0-9][0-9A-Za-z.+-]{1,40}$ && "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]] || exit 70
+  printf 'engine %s\nimage %s\nbase %s\n' "$engine" "$image_id" "$base" >"$volume_trace"
+
+  volume_exit=0
+  docker volume create "$red_volume" >"$private/red-volume.log" 2>&1 || volume_exit=$?
+  focal_record red-create-volume "$volume_exit"
+  (( volume_exit == 0 )) || exit "$volume_exit"
+  red_volume_created=true
+  init_focal_volume "$red_volume" >"$private/red-init.log" 2>&1 || volume_exit=$?
+  focal_record red-init-volume "$volume_exit"
+  (( volume_exit == 0 )) || exit "$volume_exit"
+  red_before=$(inspect_focal_volume "$red_volume" 2>"$private/red-stat.log") || volume_exit=$?
+  focal_record red-observe-before "$volume_exit"
+  if [[ "$red_before" =~ ^[0-9]{1,9}\ [0-9]{1,9}\ [0-7]{3,4}\ [0-9]{1,6}$ ]]; then
+    printf 'red-before %s\n' "$red_before" >>"$volume_trace"
+  fi
+  [[ "$volume_exit" == 0 && "$red_before" == '2000 2000 700 0' ]] || exit 70
+
+  red_container_started=true
+  red_exit=0
+  launch_focal_candidate "$red_container" "type=volume,src=$red_volume,dst=$workspace" red \
+    >"$private/red.stdout" 2>"$private/red.stderr" || red_exit=$?
+  focal_record red-candidate "$red_exit"
+  red_state=$(docker inspect --format '{{.State.Status}}' "$red_container" 2>/dev/null) || red_state=
+  if [[ "$red_state" == exited ]]; then focal_record red-container-exited 0; else focal_record red-container-exited 1; fi
+  red_marker=
+  IFS= read -r red_marker <"$private/red.stdout" || :
+  observe_focal_candidate red "$private/red.stdout"
+  if [[ "$red_marker" == E010_CI_ISOLATED ]]; then focal_record red-isolation 0; else focal_record red-isolation 70; fi
+  if [[ "$red_exit" == 1 && "$red_state" == exited && "$red_marker" == E010_CI_ISOLATED ]] &&
+     grep -qxF 'red-check-workdir 0 none' "$focal_trace" &&
+     grep -qxF 'red-check-write 1 permission' "$focal_trace" &&
+     grep -qxF 'red-git-init 1 permission' "$focal_trace" &&
+     grep -q '^red-after ' "$volume_trace" &&
+     ! grep -qxF 'red-after 2000 2000 700' "$volume_trace"; then
+    focal_record red-confirmed 0
+  else
+    focal_record red-confirmed 70
+    exit 70
+  fi
+
   volume_exit=0
   docker volume create "$volume" >"$private/volume.log" 2>&1 || volume_exit=$?
   focal_record create-volume "$volume_exit"
   (( volume_exit == 0 )) || exit "$volume_exit"
   volume_created=true
-  docker run --rm --network none --user 0:0 --read-only --entrypoint /usr/bin/install \
-    --mount "type=volume,src=$volume,dst=/work" "$image" -d -m 0700 -o 2000 -g 2000 /work \
-    >"$private/volume-init.log" 2>&1 || volume_exit=$?
+  init_focal_volume "$volume" >"$private/volume-init.log" 2>&1 || volume_exit=$?
   focal_record init-volume "$volume_exit"
   (( volume_exit == 0 )) || exit "$volume_exit"
+  green_before=$(inspect_focal_volume "$volume" 2>"$private/green-stat.log") || volume_exit=$?
+  focal_record green-observe-before "$volume_exit"
+  if [[ "$green_before" =~ ^[0-9]{1,9}\ [0-9]{1,9}\ [0-7]{3,4}\ [0-9]{1,6}$ ]]; then
+    printf 'green-before %s\n' "$green_before" >>"$volume_trace"
+  fi
+  [[ "$volume_exit" == 0 && "$green_before" == "$red_before" ]] || exit 70
+
   container_started=true
   candidate_exit=0
-  docker run --name "$container" --init --user 2000:2000 --cap-drop ALL --security-opt no-new-privileges \
-    --read-only --pids-limit 512 --shm-size 512m --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
-    --mount "type=volume,src=$volume,dst=$workspace" --workdir "$workspace" \
-    --mount "type=bind,src=$private/input,dst=/input,readonly" \
-    --env CI=true --env GITHUB_ACTIONS=true --env "GITHUB_WORKSPACE=$workspace" \
-    --env GITHUB_SHA --env GITHUB_JOB --env GITHUB_RUN_ID --env GITHUB_RUN_ATTEMPT --env RUNNER_TRACKING_ID \
-    "$image" bash /input/launch.sh "$metadata" >"$private/candidate.stdout" 2>"$private/candidate.stderr" \
-    || candidate_exit=$?
+  launch_focal_candidate "$container" "type=volume,src=$volume,dst=$workspace,volume-nocopy" green \
+    >"$private/candidate.stdout" 2>"$private/candidate.stderr" || candidate_exit=$?
   focal_record candidate "$candidate_exit"
   inspect_exit=0
   container_state=$(docker inspect --format '{{.State.Status}}' "$container" 2>/dev/null) || inspect_exit=$?
@@ -396,11 +510,7 @@ T066_IMPORT
   if [[ "$container_state" == exited && "$marker" == E010_CI_ISOLATED ]]; then
     isolation=true
     focal_record isolation 0
-    while IFS= read -r line; do
-      if [[ "$line" =~ ^(check-workdir|check-input|check-git|check-node|check-npm|mkdir-home|git-init|git-fetch|git-checkout|verify-head|git-main|copy-feature|mkdir-receipts|copy-metadata|run-ci-invoke)\ ([0-9]{1,3})\ (none|permission|readonly|missing|git-ownership|other)$ ]]; then
-        focal_record "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
-      fi
-    done <"$private/candidate.stdout"
+    observe_focal_candidate green "$private/candidate.stdout"
     while IFS= read -r line; do
       if [[ "$line" =~ ^T066_FOCAL\ (run-ci-enter|run-ci-ready|npm-ci|typecheck|build-root|build-api|run-ci-exit)\ ([0-9]{1,3})\ (none|network|permission|missing|other|E010_CI_(COMMAND_FAILED|PREPARATION|PROCESS|LAYOUT|ENVIRONMENT|IDENTITY|MATRIX|CHECKOUT|RECEIPT|USAGE|INTERRUPTED|PROCESS_PLATFORM))$ ]]; then
         focal_record "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
@@ -451,6 +561,7 @@ const writeJson = (file, value) => write(file, JSON.stringify(value, null, 2) + 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const git = (cwd, argv) => execFileSync('git', argv, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 let validationDirectory;
+let focalFailureReason = 'none';
 function focalRunCi(operation, status, reason = 'none') {
   if (mode === '--run-ci') process.stderr.write('T066_FOCAL ' + operation + ' ' + status + ' ' + reason + '\n');
 }
@@ -1399,7 +1510,7 @@ try {
     /^E010_[A-Z_]+$/.test(error.message) ? error.message : 'E010_CI_PREPARATION';
   console.error(code);
   process.exitCode = error instanceof CommandFailure ? error.status : 70;
-  focalRunCi('run-ci-exit', process.exitCode, code.split(' ')[0]);
+  focalFailureReason = code.split(' ')[0];
   if (validationDirectory) {
     try { write(join(validationDirectory, 'validation-failure.txt'), code + '\n'); }
     catch { console.error('E010_CI_DIAGNOSTIC'); }
@@ -1412,6 +1523,7 @@ if (validationDirectory) {
     if (!process.exitCode) process.exitCode = 70;
   }
 }
+focalRunCi('run-ci-exit', process.exitCode ?? 0, focalFailureReason);
 if (mode !== '--discover-ci') for (const [signal, handler] of interruptHandlers) process.removeListener(signal, handler);
 CI_NODE
 fi

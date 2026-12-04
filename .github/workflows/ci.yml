@@ -1,4 +1,4 @@
-name: T066 Sandbox Focal 5.6
+name: T066 Volume RED GREEN 5.7
 
 "on":
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   consumer:
-    if: github.ref == 'refs/heads/diagnostic/t066-sandbox-56' && github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/diagnostic/t066-volume-57' && github.event_name == 'workflow_dispatch'
     name: Consumidor 010 / ${{ matrix.stage }}
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.minutes }}
@@ -16,14 +16,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: typecheck-build
+          - stage: unit
             minutes: 20
-            layer: build
+            layer: U
             context: none
-            checks:
-              - {script: typecheck, context: none}
-              - {script: build, context: root}
-              - {script: build, context: /api}
+            format: vitest
+            selection: [tests/unit]
+            projects: {unit: 774}
+            expected: 774
     defaults:
       run:
         shell: bash
@@ -76,6 +76,7 @@ jobs:
           report_dir = root / 't066-focal-publication'
           report_dir.mkdir(mode=0o700)
           operations = set('provision create-volume init-volume candidate inspect container-exited isolation check-workdir check-input check-git check-node check-npm mkdir-home git-init git-fetch git-checkout verify-head git-main copy-feature mkdir-receipts copy-metadata run-ci-invoke run-ci-enter run-ci-ready npm-ci typecheck build-root build-api run-ci-exit docker-cp import transfer remove-container remove-volume remove-private cleanup supervisor collect'.split())
+          operations |= set('red-create-volume red-init-volume red-observe-before red-candidate red-container-exited red-isolation red-check-workdir red-check-write red-check-input red-check-git red-check-node red-check-npm red-mkdir-home red-git-init red-confirmed red-remove-container red-remove-volume green-observe-before check-write verify-clean'.split())
           reason_pattern = 'none|permission|readonly|missing|git-ownership|other|network|archive-policy|archive-stream|E010_CI_(?:COMMAND_FAILED|PREPARATION|PROCESS|LAYOUT|ENVIRONMENT|IDENTITY|MATRIX|CHECKOUT|RECEIPT|USAGE|INTERRUPTED|PROCESS_PLATFORM)'
           receipts = []
           if source.is_file():
@@ -87,15 +88,37 @@ jobs:
                   if name not in operations or int(code) > 255:
                       raise ValueError('unexpected focal receipt')
                   receipts.append({'operation': name, 'exit': int(code), 'reason': reason})
+          volumes = {}
+          versions = {}
+          observed = root / 't066-volume-metadata.txt'
+          if observed.is_file():
+              for line in observed.read_text(encoding='ascii').splitlines():
+                  tag, _, value = line.partition(' ')
+                  if tag in ('red-before', 'red-after', 'green-before', 'green-after'):
+                      parts = value.split()
+                      count = len(parts)
+                      if (tag in volumes or count != (4 if tag.endswith('before') else 3)
+                              or not all(re.fullmatch(r'[0-9]{1,9}', part) for part in parts)
+                              or not re.fullmatch(r'[0-7]{3,4}', parts[2])):
+                          raise ValueError('invalid volume metadata')
+                      entry = {'uid': int(parts[0]), 'gid': int(parts[1]), 'mode': parts[2]}
+                      if count == 4:
+                          entry['entries'] = int(parts[3])
+                      volumes[tag] = entry
+                  elif tag not in versions and ((tag == 'engine' and re.fullmatch(r'[0-9][0-9A-Za-z.+-]{1,40}', value))
+                          or (tag in ('base', 'image') and re.fullmatch(r'sha256:[a-f0-9]{64}', value))):
+                      versions[tag] = value
+                  else:
+                      raise ValueError('unexpected volume metadata')
           sha = os.environ['GITHUB_SHA']
           run = os.environ['GITHUB_RUN_ID']
           attempt = os.environ['GITHUB_RUN_ATTEMPT']
           ref = os.environ['GITHUB_REF']
           if not (re.fullmatch('[a-f0-9]{40}', sha) and run.isdigit() and attempt.isdigit()
-                  and ref == 'refs/heads/diagnostic/t066-sandbox-56' and os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch'):
+                  and ref == 'refs/heads/diagnostic/t066-volume-57' and os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch'):
               raise ValueError('unexpected focal identity')
           report = {'sha': sha, 'run': int(run), 'attempt': int(attempt), 'event': 'workflow_dispatch',
-                    'variant': 'typecheck-build', 'receipts': receipts}
+                    'variant': 'unit', 'receipts': receipts, 'volumes': volumes, 'versions': versions}
           def encode(data):
               return (json.dumps(data, indent=2) + '\n').encode('ascii')
           raw = encode(report)
@@ -110,4 +133,14 @@ jobs:
           name: t066-focal-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/t066-focal-publication/
           if-no-files-found: error
+          retention-days: 14
+      - name: Publicar reconciliação normativa sanitizada
+        if: ${{ !cancelled() && steps.collect.outputs.bundle != '' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          path: ${{ steps.collect.outputs.bundle }}
+          archive: false
+          if-no-files-found: error
+          overwrite: false
+          include-hidden-files: false
           retention-days: 14

@@ -1,61 +1,14 @@
-name: CI - Testes Maven
+name: T066 focal US6.9 US6.10 Chromium /api
 
 "on":
-  pull_request:
-    branches:
-      - main
-  push:
-    branches:
-      - main
-      - chore/harness-foundation
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  tests:
-    name: Testes (Java 21 / Maven)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    defaults:
-      run:
-        shell: bash
-        working-directory: .
-
-    steps:
-      - name: Checkout do código
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Configurar Java 21 (Zulu) e cache Maven
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: zulu
-          java-version: '21'
-          cache: maven
-
-      - name: Exibir versões de Java e Maven
-        run: |
-          java --version
-          ./mvnw --version
-
-      - name: Executar testes
-        run: ./mvnw --batch-mode --no-transfer-progress test
-
-      - name: Publicar relatórios Surefire
-        if: ${{ always() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: surefire-reports
-          path: target/surefire-reports/
-          if-no-files-found: warn
-          retention-days: 14
-
-  # T066. Rascunho inativo. A ativação exige autorização após a revisão
-  # da execução, da reconciliação e da publicação em sucesso e falha.
-  # As contagens vêm do aceite da T065. Cada linha usa runner e evidências próprios.
-  # BEGIN T066
   consumer:
+    if: github.ref == 'refs/heads/diagnostic/t066-us69-api-516' && github.event_name == 'workflow_dispatch'
     name: Consumidor 010 / ${{ matrix.stage }}
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.minutes }}
@@ -63,66 +16,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - stage: typecheck-build
-            minutes: 20
-            layer: build
-            context: none
-            checks:
-              - {script: typecheck, context: none}
-              - {script: build, context: root}
-              - {script: build, context: /api}
-          - stage: unit
-            minutes: 20
-            layer: U
-            context: none
-            format: vitest
-            selection: [tests/unit]
-            projects: {unit: 774}
-            expected: 774
-          - stage: integration
-            minutes: 25
-            layer: I
-            context: none
-            format: vitest
-            selection: [tests/integration]
-            projects: {integration: 862}
-            expected: 862
-            contexts: {root: 417, /api: 417, shared: 28}
-          - stage: controlled-root
-            minutes: 60
-            layer: B
-            context: root
-            format: playwright
-            selection: [tests/browser-controlled]
-            projects: {controlled-chromium: 242, controlled-firefox: 242, controlled-webkit: 242}
-            expected: 726
-          - stage: controlled-api
-            minutes: 60
-            layer: B
-            context: /api
-            format: playwright
-            selection: [tests/browser-controlled]
-            projects: {controlled-chromium: 242, controlled-firefox: 242, controlled-webkit: 242}
-            expected: 726
-          - stage: real-root
-            minutes: 100
-            layer: R
-            context: root
-            format: playwright
-            selection: [tests/browser-real]
-            projects: {real-chromium: 56, real-firefox: 56, real-webkit: 56}
-            expected: 168
-            database: H2 em memória descartável por cenário
-            ttls: [PT15M, PT2S]
-            jh: {selection: com.devsuperior.dscommerce.config.ConsumerJourneySupportTest, expected: 9}
           - stage: real-api
             minutes: 100
             layer: R
+            diagnostic: us69-us610
             context: /api
             format: playwright
             selection: [tests/browser-real]
-            projects: {real-chromium: 56, real-firefox: 56, real-webkit: 56}
-            expected: 168
+            projects: {real-chromium: 1}
+            expected: 1
             database: H2 em memória descartável por cenário
             ttls: [PT15M, PT2S]
             jh: {selection: com.devsuperior.dscommerce.config.ConsumerJourneySupportTest, expected: 9}
@@ -175,11 +77,3 @@ jobs:
           overwrite: false
           include-hidden-files: false
           retention-days: 14
-  # END T066
-  # A execução mantém os projetos, contextos e retries 0 do harness.
-  # Em R, JH roda no próprio job antes da seleção real; os fixtures
-  # escolhem PT15M ou PT2S por caso. Os 100 minutos incluem instalação,
-  # JH e margem sobre os 45m28s históricos da CR em /api.
-  # O nome exclusivo do pacote é o nome do artefato sem ZIP adicional.
-  # A coleta preserva a falha da validação. Em cancelamento ou timeout,
-  # o GitHub pode interromper o runner antes da coleta e do upload.

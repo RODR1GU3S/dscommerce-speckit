@@ -353,6 +353,7 @@ import { pathToFileURL } from 'node:url';
 const [mode, metadataPath, ...args] = process.argv.slice(2);
 const maven = ['--batch-mode', '--no-transfer-progress'];
 const browsers = ['chromium', 'firefox', 'webkit'];
+const { focalCase, validateTimeline } = (await import('./frontend/tools/t066-timeout-reporter.cjs')).default;
 const buildChecks = ['typecheck:none', 'build:root', 'build:/api'];
 const jhClass = 'com.devsuperior.dscommerce.config.ConsumerJourneySupportTest';
 const surefire = 'org.apache.maven.plugins:maven-surefire-plugin:3.2.5';
@@ -505,7 +506,9 @@ function selection(row) {
   requireCi(typeof kind === 'string', 'E010_CI_MATRIX');
   const browser = layer === 'B' || layer === 'R';
   const testDir = 'tests/' + (browser ? 'browser-' : '') + kind;
-  const projects = browser ? browsers.map(name => kind + '-' + name) : [kind];
+  const focal = row.diagnostic === 'us69-us610';
+  requireCi(row.diagnostic === undefined || (focal && layer === 'R' && context === '/api' && row.expected === 1), 'E010_CI_MATRIX');
+  const projects = focal ? [focalCase.project] : browser ? browsers.map(name => kind + '-' + name) : [kind];
   requireCi((browser ? ['root', '/api'].includes(context) : context === 'none') &&
     stage === (browser ? kind + (context === 'root' ? '-root' : '-api') : kind) &&
     row.format === (browser ? 'playwright' : 'vitest') &&
@@ -534,8 +537,10 @@ function testCommand(row, selected, discovery) {
     return { executable: 'node', cwd: 'frontend', args: [...base, ...flags] };
   }
   const context = row.context === '/api' ? '/api' : '';
-  const base = ['node_modules/@playwright/test/cli.js', 'test', selected.testDir,
-    '--config', 'playwright.evidence.config.ts', ...selected.projects.flatMap(project => ['--project', project])];
+  const focal = row.diagnostic === 'us69-us610';
+  const base = ['node_modules/@playwright/test/cli.js', 'test', focal ? focalCase.path : selected.testDir,
+    '--config', 'playwright.evidence.config.ts', ...selected.projects.flatMap(project => ['--project', project]),
+    ...(focal ? ['--grep', focalCase.grep, '--reporter=./tools/t066-timeout-reporter.cjs'] : [])];
   const flags = discovery ? ['--list'] : ['--output={evidence}/browser-artifacts'];
   return { executable: 'node', cwd: 'frontend', args: [...base, ...flags], env: {
     CONSUMER_API_CONTEXT: context,
@@ -547,7 +552,10 @@ function testCommand(row, selected, discovery) {
 }
 
 function checkDiscovery(repo, row, selected, report, tests) {
-  const folder = 'frontend/' + selected.testDir;
+  const focal = row.diagnostic === 'us69-us610';
+  const folder = 'frontend/' + (focal ? focalCase.path : selected.testDir);
+  if (focal) requireCi(tests.length === 1 && tests[0].title === focalCase.file + ' > ' + focalCase.title &&
+    same([...browserCases(report)].map(test => test.id), [focalCase.nativeId]), 'E010_CI_DISCOVERY_SELECTION');
   const files = git(repo, ['ls-files', '-z', '--', folder])
     .split('\0').filter(file => file.endsWith(selected.browser ? '.spec.ts' : '.test.ts')).sort();
   requireCi(files.length > 0 && tests.length === row.expected &&
@@ -576,7 +584,7 @@ function checkDiscovery(repo, row, selected, report, tests) {
     }
     requireCi(Object.keys(counts).every(context => counts[context] === row.contexts[context]), 'E010_CI_DISCOVERY_CONTEXT');
   }
-  if (row.layer === 'R') {
+  if (row.layer === 'R' && !focal) {
     const contract = readFileSync(join(repo, 'specs/010-jornada-consumidora/contracts/validation-matrix.md'), 'utf8');
     const expected = contract.split('\n').map(line => line.split('|').map(cell => cell.trim()))
       .filter(cells => /^US\d+\.\d+$/.test(cells[1] ?? '') && cells[4]?.split(/\s*,\s*/).includes('R'))
@@ -1028,6 +1036,7 @@ function auditPhase(repo, directory, phase, meta, selected, harness, sources, ad
       add(phase + '/fixture-readiness.json', readiness);
     }
     if (observations.focus.length) add(phase + '/focus.json', observations.focus);
+    if (row.diagnostic === 'us69-us610') add(phase + '/timeout-timeline.json', validateTimeline(native));
     add(phase + '/result.json', publicBrowser(native, selected, apiContext, repo));
   } else add(phase + '/result.json', publicVitest(native, false, actual, repo));
   return approved;
@@ -1202,6 +1211,8 @@ try {
     realpathSync(metadataPath) === resolve(metadataPath), 'E010_CI_LAYOUT');
   const meta = mode === '--collect-ci' ? JSON.parse(regularBytes(resolve(metadataPath))) : readJson(metadataPath);
   const { matrix: row, stage, context, runId } = meta;
+  requireCi(meta.ref === 'refs/heads/diagnostic/t066-us69-api-516' &&
+    meta.event === 'workflow_dispatch' && row.diagnostic === 'us69-us610', 'E010_CI_MATRIX');
   requireCi(/^[a-z][a-z0-9_-]{0,63}$/.test(stage ?? '') && /^gha-[a-z0-9_-]{1,92}$/.test(runId ?? '') &&
     runId === ['gha', env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT, env.GITHUB_JOB, stage].join('-') &&
     meta.feature === '010' && meta.featureDirectory === 'specs/010-jornada-consumidora' &&
@@ -1276,7 +1287,8 @@ try {
       }
       if (selected.browser) {
         // System libraries must come from the runner environment. Install only browser binaries here.
-        const cli = ['node_modules/@playwright/test/cli.js', 'install', ...browsers];
+        const targets = row.diagnostic === 'us69-us610' ? ['chromium'] : browsers;
+        const cli = ['node_modules/@playwright/test/cli.js', 'install', ...targets];
         await command(runDirectory, 'playwright-install', 'node', cli, { cwd: root });
       }
       await coordinator(stage, { ...common, format: row.format, layer: row.layer, context,

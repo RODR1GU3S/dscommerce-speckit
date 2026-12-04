@@ -6,7 +6,7 @@
 
 **Branch**: `009-cadastrar-cliente` | **Date**: 2026-10-24 | **Spec**: [spec.md](spec.md)
 
-**Input**: especificação-base commitada em `e45bef69b8fd78fb651f0bde4317bc5ec88c9408`:32 cenários,23 requisitos e sete critérios; [checklist](checklists/requirements.md) documental16/16. Retomada em2026-10-24: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `009-cadastrar-cliente`, mesmo HEAD e seleção009 confirmados. Git recebido com cinco artefatos não rastreados (este plano, research, modelo, quickstart e contrato), preservados e revisados; sem alterações rastreadas na entrada. Main preservada em `de1d8ffb91f4c73d8ee2d10912d56c244164084b`. Spec/checklist009 recebem apenas o delta aprovado do login.
+**Input**: especificação-base commitada em `e45bef69b8fd78fb651f0bde4317bc5ec88c9408`:32 cenários,23 requisitos e sete critérios; [checklist](checklists/requirements.md) documental16/16. Retomada em2026-10-24: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `009-cadastrar-cliente`, mesmo HEAD e seleção009 confirmados. Git recebido com cinco artefatos não rastreados (este plano, research, modelo, quickstart e contrato), preservados e revisados; sem alterações rastreadas na entrada. Main preservada em `de1d8ffb91f4c73d8ee2d10912d56c244164084b`. Spec/checklist009 recebem apenas o delta aprovado do login.
 
 **Estado**: planejamento harmonizado com **D009-01 APROVADA** pelo usuário, nos limites registrados em [Research R4](research.md#r4--incompatibilidades-materiais-de-senha-e-login-decisão-d009-01). Bloqueio decisório resolvido; nenhuma comprovação funcional. Autorização desta fase cobre somente documentos009, sem implementação, dependência no POM, tasks ou execução Maven/testes.
 

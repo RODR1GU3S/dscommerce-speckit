@@ -6,7 +6,7 @@ description: "Tarefas de implementação da Feature 004 — Registrar pedido"
 
 **Input**: [spec.md](spec.md) e os seis artefatos de planejamento em [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md), [quickstart.md](quickstart.md), [contracts/README.md](contracts/README.md) e [contracts/orders-openapi.yaml](contracts/orders-openapi.yaml).
 
-**Base conferida em 2026-10-02**: raiz `C:/Users/ronal/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `36dcbe41bf7c21069ed120f9c9b07b2c83e82a6b`, Git inicialmente limpo. Spec e planejamento estão commitados nessa base. A [constituição](../../.specify/memory/constitution.md) governa a execução futura.
+**Base conferida em 2026-10-02**: raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD `36dcbe41bf7c21069ed120f9c9b07b2c83e82a6b`, Git inicialmente limpo. Spec e planejamento estão commitados nessa base. A [constituição](../../.specify/memory/constitution.md) governa a execução futura.
 
 **Estado**: todas as tarefas abaixo estão pendentes. Esta geração é documental; nenhuma tarefa, suíte de aplicação, chamada HTTP ou prova de rollback foi executada. As restrições de geração do checkpoint anterior são históricas; a solicitação atual autoriza somente este tasks.md, sem alterar os documentos anteriores.
 

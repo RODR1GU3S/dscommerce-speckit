@@ -171,7 +171,7 @@ Como titular da compra, quero visualizar seu estado pago pela lista e pelo detal
 
 ### Fontes: exigências expressas do PDF e limites do levantamento
 
-- Fonte principal: C:/Users/ronal/Downloads/Documento de requisitos DSCommerce.pdf, oito páginas, SHA-256 ed1b2063012f25f44f944830351bcaa966e0562c03715948f5fd0932d9434a83. Reutiliza-se o levantamento desta conversa, que leu as oito páginas e inspecionou o UML; não houve nova investigação integral ou cópia do PDF nesta especificação.
+- Fonte principal: %USERPROFILE%/Downloads/Documento de requisitos DSCommerce.pdf, oito páginas, SHA-256 ed1b2063012f25f44f944830351bcaa966e0562c03715948f5fd0932d9434a83. Reutiliza-se o levantamento desta conversa, que leu as oito páginas e inspecionou o UML; não houve nova investigação integral ou cópia do PDF nesta especificação.
 - Página 5, seção 5, **Registrar pagamento**: salvar dados de pagamento de um pedido, com acesso somente Admin.
 - Página 3, seção 2, **Visão geral do sistema**: quando o usuário paga um pedido, seu instante deve ser registrado; o texto reconhece aguardando pagamento e pago entre os estados.
 - Página 4, seção 4, **Modelo conceitual**: preservação do preço da venda no item fundamenta valores históricos. O UML complementa o domínio, mas não determina automaticamente a próxima feature ou o mecanismo de quitação.

@@ -6,7 +6,7 @@ description: "Tarefas executáveis para Manter produtos, com TDD e evidência in
 
 **Input**: [spec.md](spec.md), [checklist](checklists/requirements.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md), [contrato OpenAPI](contracts/product-maintenance-openapi.yaml), [regras do contrato](contracts/README.md) e [quickstart.md](quickstart.md).
 
-**Base de geração**: `C:/Users/ronal/dscommerce-speckit`, branch real `005-manter-produtos`, HEAD `238d7ba6d1ae37087ba0caccb68ee1253843bf28`, Git limpo na preparação; 2026-10-12. Constituição e [AGENTS.md](../../AGENTS.md) governam a execução; [harness](../../docs/harness.md) distingue evidência atual de histórica. As cinco histórias têm prioridade **P1**; a ordem US1 → US2 → US3 → US4 → US5 respeita compartilhamento de componentes, sem reduzir o escopo final.
+**Base de geração**: `%USERPROFILE%/dscommerce-speckit`, branch real `005-manter-produtos`, HEAD `238d7ba6d1ae37087ba0caccb68ee1253843bf28`, Git limpo na preparação; 2026-10-12. Constituição e [AGENTS.md](../../AGENTS.md) governam a execução; [harness](../../docs/harness.md) distingue evidência atual de histórica. As cinco histórias têm prioridade **P1**; a ordem US1 → US2 → US3 → US4 → US5 respeita compartilhamento de componentes, sem reduzir o escopo final.
 
 **Estado**: somente este arquivo é criado nesta geração. Todas as tarefas são futuras e permanecem abertas; não há implementação, testes/validadores executados ou autorização implícita para stage, commit, publicação ou ações remotas. Os relatos históricos em outros artefatos descrevem seus checkpoints, não impedem a geração agora solicitada. Testes antigos/926 históricos, checklist 16/16 e validação OpenAPI histórica não concluem nenhuma tarefa.
 

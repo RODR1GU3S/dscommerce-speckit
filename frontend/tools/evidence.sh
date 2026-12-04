@@ -129,6 +129,8 @@ if [[ "$#" -eq 2 && "$1" == --sandbox-ci ]]; then
   set -e
   umask 077
   metadata=$2
+  diag_mode=${FEATURE010_HOME_PROFILE:-}
+  [[ "$diag_mode" == red || "$diag_mode" == green ]] || exit 70
   workspace=$(pwd -P)
   if ! [[ "$metadata" =~ ^target/feature010-evidence/gha-[a-z0-9_-]{1,92}/ci-metadata\.json$ &&
           -f "$metadata" && ! -L "$metadata" && "$workspace" == "$GITHUB_WORKSPACE" &&
@@ -233,7 +235,7 @@ awk '/^NoNewPrivs:/ { nnp=$2==1 } /^Cap(Inh|Prm|Eff|Bnd|Amb):/ {
    ! -e /run/docker.sock && ! -e /run/containerd/containerd.sock &&
    ! -e /run/podman/podman.sock ]] || exit 70
 printf '%s\n' E010_CI_ISOLATED
-exec >/dev/null 2>&1
+exec >/dev/null
 export HOME=/tmp/feature010-home
 mkdir "$HOME"
 if [[ -x /opt/java/bin/java ]]; then export JAVA_HOME=/opt/java; fi
@@ -245,6 +247,18 @@ git update-ref refs/heads/main refs/remotes/origin/main
 cp -- /input/feature.json .specify/feature.json
 mkdir -p "${1%/*}"
 cp -- /input/ci-metadata.json "$1"
+if [[ "$2" == red ]]; then
+  rc=0
+  node frontend/tools/t066-home-diagnostic.cjs red || rc=$?
+  printf '%s\n' "$rc" >"${1%/*}/validation.exit"
+  exit "$rc"
+fi
+new_home="$GITHUB_WORKSPACE/target/feature010-home"
+[[ -d target && ! -L target && "$(realpath -e -- target)" == "$GITHUB_WORKSPACE/target" ]] || exit 70
+git check-ignore --quiet -- "$new_home" || exit 70
+mkdir -m 0700 -- "$new_home"
+export HOME="$new_home"
+node frontend/tools/t066-home-diagnostic.cjs green-env
 exec bash frontend/tools/evidence.sh --run-ci "$1"
 T066_LAUNCH
 
@@ -323,7 +337,7 @@ T066_IMPORT
     --mount "type=bind,src=$private/input,dst=/input,readonly" \
     --env CI=true --env GITHUB_ACTIONS=true --env "GITHUB_WORKSPACE=$workspace" \
     --env GITHUB_SHA --env GITHUB_JOB --env GITHUB_RUN_ID --env GITHUB_RUN_ATTEMPT --env RUNNER_TRACKING_ID \
-    "$image" bash /input/launch.sh "$metadata" >"$private/candidate.stdout" 2>"$private/candidate.stderr" \
+    "$image" bash /input/launch.sh "$metadata" "$diag_mode" >"$private/candidate.stdout" 2>"$private/candidate.stderr" \
     || candidate_exit=$?
   if [[ "$(docker inspect --format '{{.State.Status}}' "$container" 2>/dev/null)" == exited ]] &&
      printf '%s\n' E010_CI_ISOLATED | cmp -s - "$private/candidate.stdout"; then
@@ -332,7 +346,11 @@ T066_IMPORT
     docker cp "$container:$workspace/$run_directory/." - 2>"$private/copy.log" |
       python3 -I "$private/import.py" "$run_directory" >"$private/import.log" 2>&1 || transfer_exit=$?
   fi
+  diag_exit=0
+  node frontend/tools/t066-home-diagnostic.cjs harvest "$private/candidate.stderr" "$RUNNER_TEMP/t066-home-probes.json" \
+    >/dev/null 2>&1 || diag_exit=$?
   (( candidate_exit == 0 )) || exit "$candidate_exit"
+  (( diag_exit == 0 )) || exit "$diag_exit"
   [[ "$isolation" == true && "$transfer_exit" == 0 ]] || exit 70
   exit 0
 fi
@@ -519,6 +537,22 @@ function selection(row) {
   return { browser, projects, testDir };
 }
 
+// The reviewed I4 focal projection. The definitive matrix counts stay in YAML.
+const focalBrowser = {
+  B: { file: 'tests/browser-controlled/us1-catalog.spec.ts', title: '^.*US1\\.1 B01 ' },
+  R: { file: 'tests/browser-real/us1-catalog.spec.ts', title: '^.*US1\\.1 catálogo público' },
+};
+
+function useFocalBrowser(meta) {
+  const row = meta.matrix;
+  if (!row.focal) return;
+  requireCi(meta.ref === 'refs/heads/diagnostic/t066-home-59' && row.focal === true &&
+    Object.hasOwn(focalBrowser, row.layer) && row.expected === (row.layer === 'B' ? 726 : 168),
+  'E010_CI_MATRIX');
+  meta.matrix = { ...row, expected: browsers.length,
+    projects: Object.fromEntries(Object.keys(row.projects).map(project => [project, 1])) };
+}
+
 function testCommand(row, selected, discovery) {
   const file = discovery ? 'discovery.json' : 'result.json';
   if (!selected.browser) {
@@ -529,8 +563,10 @@ function testCommand(row, selected, discovery) {
     return { executable: 'node', cwd: 'frontend', args: [...base, ...flags] };
   }
   const context = row.context === '/api' ? '/api' : '';
-  const base = ['node_modules/@playwright/test/cli.js', 'test', selected.testDir,
-    '--config', 'playwright.evidence.config.ts', ...selected.projects.flatMap(project => ['--project', project])];
+  const focus = row.focal ? focalBrowser[row.layer] : null;
+  const base = ['node_modules/@playwright/test/cli.js', 'test', focus?.file ?? selected.testDir,
+    '--config', 'playwright.evidence.config.ts', ...selected.projects.flatMap(project => ['--project', project]),
+    ...(focus ? ['--grep', focus.title] : [])];
   const flags = discovery ? ['--list'] : ['--output={evidence}/browser-artifacts'];
   return { executable: 'node', cwd: 'frontend', args: [...base, ...flags], env: {
     CONSUMER_API_CONTEXT: context,
@@ -543,8 +579,13 @@ function testCommand(row, selected, discovery) {
 
 function checkDiscovery(repo, row, selected, report, tests) {
   const folder = 'frontend/' + selected.testDir;
-  const files = git(repo, ['ls-files', '-z', '--', folder])
+  const focus = row.focal ? focalBrowser[row.layer] : null;
+  const files = git(repo, ['ls-files', '-z', '--', focus ? 'frontend/' + focus.file : folder])
     .split('\0').filter(file => file.endsWith(selected.browser ? '.spec.ts' : '.test.ts')).sort();
+  if (focus) {
+    requireCi(same(files, ['frontend/' + focus.file]) && tests.every(test => new RegExp(focus.title).test(test.title)),
+      'E010_CI_DISCOVERY_SELECTION');
+  }
   requireCi(files.length > 0 && tests.length === row.expected &&
     new Set(tests.map(test => JSON.stringify(test))).size === tests.length &&
     tests.every(test => selected.projects.includes(test.project)), 'E010_CI_DISCOVERY_INVENTORY');
@@ -577,7 +618,7 @@ function checkDiscovery(repo, row, selected, report, tests) {
       .filter(cells => /^US\d+\.\d+$/.test(cells[1] ?? '') && cells[4]?.split(/\s*,\s*/).includes('R'))
       .map(cells => cells[1]).sort();
     const ids = [...new Set(tests.flatMap(test => test.title.match(/\bUS\d+\.\d+\b/g) ?? []))].sort();
-    requireCi(expected.length > 0 && same(ids, expected), 'E010_CI_DISCOVERY_SCENARIOS');
+    requireCi(expected.length > 0 && same(ids, focus ? expected.filter(id => id === 'US1.1') : expected), 'E010_CI_DISCOVERY_SCENARIOS');
   }
   return { discovered: tests.length, projects: row.projects };
 }
@@ -1196,6 +1237,7 @@ try {
   requireCi(/^target\/feature010-evidence\/gha-[a-z0-9_-]{1,92}\/ci-metadata\.json$/.test(metadataPath ?? '') &&
     realpathSync(metadataPath) === resolve(metadataPath), 'E010_CI_LAYOUT');
   const meta = mode === '--collect-ci' ? JSON.parse(regularBytes(resolve(metadataPath))) : readJson(metadataPath);
+  useFocalBrowser(meta);
   const { matrix: row, stage, context, runId } = meta;
   requireCi(/^[a-z][a-z0-9_-]{0,63}$/.test(stage ?? '') && /^gha-[a-z0-9_-]{1,92}$/.test(runId ?? '') &&
     runId === ['gha', env.GITHUB_RUN_ID, env.GITHUB_RUN_ATTEMPT, env.GITHUB_JOB, stage].join('-') &&
@@ -1257,6 +1299,8 @@ try {
       };
       let testEnv = env;
       if (row.layer === 'R') {
+        await command(runDirectory, 'home-maven-probe', 'node', ['frontend/tools/t066-home-diagnostic.cjs', 'green-maven'],
+          { cwd: repo, stdio: ['ignore', 'ignore', 'inherit'] });
         const jh = await prepareJH(repo, runDirectory, row);
         common.environment.versions = { ...common.environment.versions, java: jh.javaVersion, maven: '3.9.16' };
         await coordinator('jh', { ...common, ...jh.plan, format: 'surefire', layer: 'J', context: 'none',
@@ -1273,6 +1317,8 @@ try {
         // System libraries must come from the runner environment. Install only browser binaries here.
         const cli = ['node_modules/@playwright/test/cli.js', 'install', ...browsers];
         await command(runDirectory, 'playwright-install', 'node', cli, { cwd: root });
+        await command(runDirectory, 'home-browser-probe', 'node', ['frontend/tools/t066-home-diagnostic.cjs', 'green-smoke'],
+          { cwd: repo, stdio: ['ignore', 'ignore', 'inherit'] });
       }
       await coordinator(stage, { ...common, format: row.format, layer: row.layer, context,
         variant: row.layer === 'R' ? row.ttls.join('/') + ' conforme fixture' : 'seleção conjunta',

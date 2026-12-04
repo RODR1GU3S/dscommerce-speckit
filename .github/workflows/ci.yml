@@ -1,94 +1,109 @@
-name: CI - Testes Maven
+name: T066 HOME noexec Focal 5.9
 
 "on":
-  pull_request:
-    branches:
-      - main
-  push:
-    branches:
-      - main
-      - chore/harness-foundation
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  tests:
-    name: Testes (Java 21 / Maven)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    defaults:
-      run:
-        shell: bash
-        working-directory: .
-
-    steps:
-      - name: Checkout do código
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Configurar Java 21 (Zulu) e cache Maven
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: zulu
-          java-version: '21'
-          cache: maven
-
-      - name: Exibir versões de Java e Maven
-        run: |
-          java --version
-          ./mvnw --version
-
-      - name: Executar testes
-        run: ./mvnw --batch-mode --no-transfer-progress test
-
-      - name: Publicar relatórios Surefire
-        if: ${{ always() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: surefire-reports
-          path: target/surefire-reports/
-          if-no-files-found: warn
-          retention-days: 14
-
-  # T066. Rascunho inativo. A ativação exige autorização após a revisão
-  # da execução, da reconciliação e da publicação em sucesso e falha.
-  # As contagens vêm do aceite da T065. Cada linha usa runner e evidências próprios.
-  # BEGIN T066
-  consumer:
-    name: Consumidor 010 / ${{ matrix.stage }}
+  red:
+    if: github.ref == 'refs/heads/diagnostic/t066-home-59' && github.event_name == 'workflow_dispatch'
+    name: T066 HOME / red / ${{ matrix.stage }}
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.minutes }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - stage: typecheck-build
-            minutes: 20
-            layer: build
-            context: none
-            checks:
-              - {script: typecheck, context: none}
-              - {script: build, context: root}
-              - {script: build, context: /api}
-          - stage: unit
-            minutes: 20
-            layer: U
-            context: none
-            format: vitest
-            selection: [tests/unit]
-            projects: {unit: 774}
-            expected: 774
-          - stage: integration
-            minutes: 25
-            layer: I
-            context: none
-            format: vitest
-            selection: [tests/integration]
-            projects: {integration: 862}
-            expected: 862
-            contexts: {root: 417, /api: 417, shared: 28}
+          - stage: real-root
+            focal: true
+            minutes: 100
+            layer: R
+            context: root
+            format: playwright
+            selection: [tests/browser-real]
+            projects: {real-chromium: 56, real-firefox: 56, real-webkit: 56}
+            expected: 168
+            database: H2 em memória descartável por cenário
+            ttls: [PT15M, PT2S]
+            jh: {selection: com.devsuperior.dscommerce.config.ConsumerJourneySupportTest, expected: 9}
+    defaults:
+      run:
+        shell: bash
+        working-directory: .
+    steps:
+      - name: Checkout da revisão em ambiente efêmero
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Configurar Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.1'
+          package-manager-cache: false
+      - name: Preparar checkout e identidade das evidências
+        id: prepare
+        env:
+          FEATURE010_CI_MATRIX: ${{ toJSON(matrix) }}
+        run: bash frontend/tools/evidence.sh --prepare-ci
+      - name: Configurar Java 21 para JH e navegador real
+        if: ${{ matrix.layer == 'R' }}
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: zulu
+          java-version: '21'
+      - name: Instalar dependências e validar a seleção
+        id: validate
+        continue-on-error: true
+        env:
+          FEATURE010_HOME_PROFILE: red
+          FEATURE010_CI_METADATA: ${{ steps.prepare.outputs.metadata-file }}
+        run: exec bash frontend/tools/evidence.sh --sandbox-ci "$FEATURE010_CI_METADATA"
+      - name: Reconciliar e empacotar evidências sanitizadas
+        id: collect
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        env:
+          FEATURE010_CI_METADATA: ${{ steps.prepare.outputs.metadata-file }}
+          FEATURE010_CI_EXECUTION_OUTCOME: ${{ steps.validate.outcome }}
+        run: exec bash frontend/tools/evidence.sh --collect-ci "$FEATURE010_CI_METADATA"
+      - name: Publicar pacote de evidências da tentativa
+        if: ${{ !cancelled() && steps.collect.outputs.bundle != '' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          path: ${{ steps.collect.outputs.bundle }}
+          archive: false
+          if-no-files-found: error
+          overwrite: false
+          include-hidden-files: false
+          retention-days: 14
+      - name: Validar e preparar diagnóstico sanitizado do HOME
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        env:
+          FEATURE010_CI_METADATA: ${{ steps.prepare.outputs.metadata-file }}
+        run: node frontend/tools/t066-home-diagnostic.cjs publish red "$FEATURE010_CI_METADATA"
+      - name: Publicar diagnóstico sanitizado do HOME
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: t066-home-red-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.stage }}
+          path: ${{ runner.temp }}/t066-home-publication/
+          if-no-files-found: error
+          retention-days: 14
+  consumer:
+    needs: red
+    if: github.ref == 'refs/heads/diagnostic/t066-home-59' && github.event_name == 'workflow_dispatch'
+    name: T066 HOME / green / ${{ matrix.stage }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
           - stage: controlled-root
+            focal: true
             minutes: 60
             layer: B
             context: root
@@ -97,6 +112,7 @@ jobs:
             projects: {controlled-chromium: 242, controlled-firefox: 242, controlled-webkit: 242}
             expected: 726
           - stage: controlled-api
+            focal: true
             minutes: 60
             layer: B
             context: /api
@@ -105,6 +121,7 @@ jobs:
             projects: {controlled-chromium: 242, controlled-firefox: 242, controlled-webkit: 242}
             expected: 726
           - stage: real-root
+            focal: true
             minutes: 100
             layer: R
             context: root
@@ -116,6 +133,7 @@ jobs:
             ttls: [PT15M, PT2S]
             jh: {selection: com.devsuperior.dscommerce.config.ConsumerJourneySupportTest, expected: 9}
           - stage: real-api
+            focal: true
             minutes: 100
             layer: R
             context: /api
@@ -156,6 +174,7 @@ jobs:
       - name: Instalar dependências e validar a seleção
         id: validate
         env:
+          FEATURE010_HOME_PROFILE: green
           FEATURE010_CI_METADATA: ${{ steps.prepare.outputs.metadata-file }}
         run: exec bash frontend/tools/evidence.sh --sandbox-ci "$FEATURE010_CI_METADATA"
       - name: Reconciliar e empacotar evidências sanitizadas
@@ -175,11 +194,16 @@ jobs:
           overwrite: false
           include-hidden-files: false
           retention-days: 14
-  # END T066
-  # A execução mantém os projetos, contextos e retries 0 do harness.
-  # Em R, JH roda no próprio job antes da seleção real; os fixtures
-  # escolhem PT15M ou PT2S por caso. Os 100 minutos incluem instalação,
-  # JH e margem sobre os 45m28s históricos da CR em /api.
-  # O nome exclusivo do pacote é o nome do artefato sem ZIP adicional.
-  # A coleta preserva a falha da validação. Em cancelamento ou timeout,
-  # o GitHub pode interromper o runner antes da coleta e do upload.
+      - name: Validar e preparar diagnóstico sanitizado do HOME
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        env:
+          FEATURE010_CI_METADATA: ${{ steps.prepare.outputs.metadata-file }}
+        run: node frontend/tools/t066-home-diagnostic.cjs publish green "$FEATURE010_CI_METADATA"
+      - name: Publicar diagnóstico sanitizado do HOME
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: t066-home-green-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.stage }}
+          path: ${{ runner.temp }}/t066-home-publication/
+          if-no-files-found: error
+          retention-days: 14

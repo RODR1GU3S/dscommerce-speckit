@@ -1,61 +1,14 @@
-name: CI - Testes Maven
+name: T066 Sandbox Focal 5.6
 
 "on":
-  pull_request:
-    branches:
-      - main
-  push:
-    branches:
-      - main
-      - chore/harness-foundation
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  tests:
-    name: Testes (Java 21 / Maven)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    defaults:
-      run:
-        shell: bash
-        working-directory: .
-
-    steps:
-      - name: Checkout do código
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Configurar Java 21 (Zulu) e cache Maven
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: zulu
-          java-version: '21'
-          cache: maven
-
-      - name: Exibir versões de Java e Maven
-        run: |
-          java --version
-          ./mvnw --version
-
-      - name: Executar testes
-        run: ./mvnw --batch-mode --no-transfer-progress test
-
-      - name: Publicar relatórios Surefire
-        if: ${{ always() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: surefire-reports
-          path: target/surefire-reports/
-          if-no-files-found: warn
-          retention-days: 14
-
-  # T066. Rascunho inativo. A ativação exige autorização após a revisão
-  # da execução, da reconciliação e da publicação em sucesso e falha.
-  # As contagens vêm do aceite da T065. Cada linha usa runner e evidências próprios.
-  # BEGIN T066
   consumer:
+    if: github.ref == 'refs/heads/diagnostic/t066-sandbox-56' && github.event_name == 'workflow_dispatch'
     name: Consumidor 010 / ${{ matrix.stage }}
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.minutes }}
@@ -71,61 +24,6 @@ jobs:
               - {script: typecheck, context: none}
               - {script: build, context: root}
               - {script: build, context: /api}
-          - stage: unit
-            minutes: 20
-            layer: U
-            context: none
-            format: vitest
-            selection: [tests/unit]
-            projects: {unit: 774}
-            expected: 774
-          - stage: integration
-            minutes: 25
-            layer: I
-            context: none
-            format: vitest
-            selection: [tests/integration]
-            projects: {integration: 862}
-            expected: 862
-            contexts: {root: 417, /api: 417, shared: 28}
-          - stage: controlled-root
-            minutes: 60
-            layer: B
-            context: root
-            format: playwright
-            selection: [tests/browser-controlled]
-            projects: {controlled-chromium: 242, controlled-firefox: 242, controlled-webkit: 242}
-            expected: 726
-          - stage: controlled-api
-            minutes: 60
-            layer: B
-            context: /api
-            format: playwright
-            selection: [tests/browser-controlled]
-            projects: {controlled-chromium: 242, controlled-firefox: 242, controlled-webkit: 242}
-            expected: 726
-          - stage: real-root
-            minutes: 100
-            layer: R
-            context: root
-            format: playwright
-            selection: [tests/browser-real]
-            projects: {real-chromium: 56, real-firefox: 56, real-webkit: 56}
-            expected: 168
-            database: H2 em memória descartável por cenário
-            ttls: [PT15M, PT2S]
-            jh: {selection: com.devsuperior.dscommerce.config.ConsumerJourneySupportTest, expected: 9}
-          - stage: real-api
-            minutes: 100
-            layer: R
-            context: /api
-            format: playwright
-            selection: [tests/browser-real]
-            projects: {real-chromium: 56, real-firefox: 56, real-webkit: 56}
-            expected: 168
-            database: H2 em memória descartável por cenário
-            ttls: [PT15M, PT2S]
-            jh: {selection: com.devsuperior.dscommerce.config.ConsumerJourneySupportTest, expected: 9}
     defaults:
       run:
         shell: bash
@@ -147,12 +45,6 @@ jobs:
         env:
           FEATURE010_CI_MATRIX: ${{ toJSON(matrix) }}
         run: bash frontend/tools/evidence.sh --prepare-ci
-      - name: Configurar Java 21 para JH e navegador real
-        if: ${{ matrix.layer == 'R' }}
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: zulu
-          java-version: '21'
       - name: Instalar dependências e validar a seleção
         id: validate
         env:
@@ -164,22 +56,58 @@ jobs:
         env:
           FEATURE010_CI_METADATA: ${{ steps.prepare.outputs.metadata-file }}
           FEATURE010_CI_EXECUTION_OUTCOME: ${{ steps.validate.outcome }}
-        run: exec bash frontend/tools/evidence.sh --collect-ci "$FEATURE010_CI_METADATA"
-      - name: Publicar pacote de evidências da tentativa
-        if: ${{ !cancelled() && steps.collect.outputs.bundle != '' }}
+        run: |
+          rc=0
+          bash frontend/tools/evidence.sh --collect-ci "$FEATURE010_CI_METADATA" || rc=$?
+          printf 'collect %s none\n' "$rc" >> "$RUNNER_TEMP/t066-focal-trace.txt"
+          exit "$rc"
+      - name: Gerar manifesto do diagnóstico seguro
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+
+          root = Path(os.environ['RUNNER_TEMP'])
+          source = root / 't066-focal-trace.txt'
+          report_dir = root / 't066-focal-publication'
+          report_dir.mkdir(mode=0o700)
+          operations = set('provision create-volume init-volume candidate inspect container-exited isolation check-workdir check-input check-git check-node check-npm mkdir-home git-init git-fetch git-checkout verify-head git-main copy-feature mkdir-receipts copy-metadata run-ci-invoke run-ci-enter run-ci-ready npm-ci typecheck build-root build-api run-ci-exit docker-cp import transfer remove-container remove-volume remove-private cleanup supervisor collect'.split())
+          reason_pattern = 'none|permission|readonly|missing|git-ownership|other|network|archive-policy|archive-stream|E010_CI_(?:COMMAND_FAILED|PREPARATION|PROCESS|LAYOUT|ENVIRONMENT|IDENTITY|MATRIX|CHECKOUT|RECEIPT|USAGE|INTERRUPTED|PROCESS_PLATFORM)'
+          receipts = []
+          if source.is_file():
+              for line in source.read_text(encoding='ascii').splitlines():
+                  match = re.fullmatch(r'([a-z-]+) ([0-9]{1,3}) (' + reason_pattern + ')', line)
+                  if not match:
+                      raise ValueError('invalid focal receipt')
+                  name, code, reason = match.groups()
+                  if name not in operations or int(code) > 255:
+                      raise ValueError('unexpected focal receipt')
+                  receipts.append({'operation': name, 'exit': int(code), 'reason': reason})
+          sha = os.environ['GITHUB_SHA']
+          run = os.environ['GITHUB_RUN_ID']
+          attempt = os.environ['GITHUB_RUN_ATTEMPT']
+          ref = os.environ['GITHUB_REF']
+          if not (re.fullmatch('[a-f0-9]{40}', sha) and run.isdigit() and attempt.isdigit()
+                  and ref == 'refs/heads/diagnostic/t066-sandbox-56' and os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch'):
+              raise ValueError('unexpected focal identity')
+          report = {'sha': sha, 'run': int(run), 'attempt': int(attempt), 'event': 'workflow_dispatch',
+                    'variant': 'typecheck-build', 'receipts': receipts}
+          def encode(data):
+              return (json.dumps(data, indent=2) + '\n').encode('ascii')
+          raw = encode(report)
+          (report_dir / 'diagnosis.json').write_bytes(raw)
+          rows = [{'path': 'diagnosis.json', 'size': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}]
+          (report_dir / 'manifest.json').write_bytes(encode(rows))
+          PY
+      - name: Publicar diagnóstico focal sanitizado
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          path: ${{ steps.collect.outputs.bundle }}
-          archive: false
+          name: t066-focal-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/t066-focal-publication/
           if-no-files-found: error
-          overwrite: false
-          include-hidden-files: false
           retention-days: 14
-  # END T066
-  # A execução mantém os projetos, contextos e retries 0 do harness.
-  # Em R, JH roda no próprio job antes da seleção real; os fixtures
-  # escolhem PT15M ou PT2S por caso. Os 100 minutos incluem instalação,
-  # JH e margem sobre os 45m28s históricos da CR em /api.
-  # O nome exclusivo do pacote é o nome do artefato sem ZIP adicional.
-  # A coleta preserva a falha da validação. Em cancelamento ou timeout,
-  # o GitHub pode interromper o runner antes da coleta e do upload.

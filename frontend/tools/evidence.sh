@@ -319,7 +319,7 @@ T066_IMPORT
   candidate_exit=0
   docker run --name "$container" --init --user 2000:2000 --cap-drop ALL --security-opt no-new-privileges \
     --read-only --pids-limit 512 --shm-size 512m --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
-    --mount "type=volume,src=$volume,dst=$workspace" --workdir "$workspace" \
+    --mount "type=volume,src=$volume,dst=$workspace,volume-nocopy" --workdir "$workspace" \
     --mount "type=bind,src=$private/input,dst=/input,readonly" \
     --env CI=true --env GITHUB_ACTIONS=true --env "GITHUB_WORKSPACE=$workspace" \
     --env GITHUB_SHA --env GITHUB_JOB --env GITHUB_RUN_ID --env GITHUB_RUN_ATTEMPT --env RUNNER_TRACKING_ID \

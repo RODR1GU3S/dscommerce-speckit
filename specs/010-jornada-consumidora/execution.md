@@ -6146,3 +6146,32 @@ As duas rodadas anteriores reprovadas permanecem preservadas como histórico. A 
 ### Revisão pré-commit — rastreabilidade do diálogo de abandono (2026-11-30)
 
 A lista de arquivos da T061 passa a identificar `frontend/src/ui/App.tsx` no escopo do diálogo de abandono. O componente já reutiliza `DecisionDialog` para conter o foco e devolvê-lo ao acionador ao cancelar, conforme a correção da T061 e a revalidação da T062. O ajuste é documental e preserva o aceite da T065 e suas ressalvas. [T061](tasks.md#L242) · [Correção](../../frontend/src/ui/App.tsx#L562) · [Contrato de acessibilidade](contracts/consumer-behavior.md#L24) · [Revalidação por condição](../../target/feature010-evidence/T062-aceite-c5d638e-20261129/manual-corrective/replay.json)
+
+### T066 — encerramento documental da Etapa 5.22
+
+**T066 CONCLUÍDA — APTA PARA REVISÃO DOCUMENTAL.** A auditoria da Etapa 5.22 confirmou os requisitos técnicos da T066. O responsável pela auditoria aceitou expressamente a divergência do checkpoint operacional dos quatro worktrees temporários identificados abaixo, com base nos registros administrativos do Git, nas referências e nos commits confirmados, nos quatro índices conferidos por SHA-256 e nos relatórios auditados dos oito jobs. O aceite se limita a esse checkpoint. A matriz de conformidade e o parecer histórico estão em `target/feature010-evidence/T066-5.22/`, a partir da raiz do repositório.
+
+| Worktrees abrangidos pelo aceite | Limite da evidência |
+| --- | --- |
+| `t066-5.12-r-manifest`, `t066-5.13-r-api`, `t066-5.16-us69-api` e `t066-5.20-controls` | Disponibilidade e conteúdo dos quatro diretórios originais seguem sem comprovação. A causa da indisponibilidade permanece indeterminada. |
+
+A única cópia de sombra localizada é de 01/12/2026 às 18:12:51, horário local do Windows, anterior à criação dos quatro worktrees em 04/12/2026. Se surgir uma cópia histórica compatível, a verificação do vínculo `.git` e do conteúdo de cada diretório poderá complementar este registro.
+
+A execução `47431400824`, evento `pull_request`, tentativa 1, aprovou o checkout do merge temporário `8c6e8bf847a4a7c71703d148782502580a2f5048`. Seus pais ordenados são `6b90e6f44ae2d0f407e7f6efd484a485c560922d` e `7a87a76229df16202f1ac6bf81810f02505b66ca`. O segundo pai é o HEAD da branch de integração sanitizada. [PR #10](https://github.com/RODR1GU3S/dscommerce-speckit/pull/10) · [Execução aprovada](https://github.com/RODR1GU3S/dscommerce-speckit/actions/runs/47431400824)
+
+| Job | Resultado no merge temporário |
+| --- | --- |
+| Maven | 7.339/7.339 |
+| Typecheck-build | Typecheck e builds raiz e `/api` aprovados |
+| Unit | 774/774 |
+| Integration | 862/862 |
+| Controlled-root | 726/726 |
+| Controlled-api | 726/726 |
+| Real-root | JH 9/9 e R 168/168 |
+| Real-api | JH 9/9 e R 168/168 |
+
+Os oito artefatos foram auditados e permanecem disponíveis localmente, com zero identidades ausentes, extras ou duplicadas nas seleções reconciliadas. A conferência dos 38 registros da Etapa 5.21.3 passou por tamanho e SHA-256. Os controles complementares são de revisão diagnóstica compatível. O controle de falha preservou o exit 1 e publicou o pacote sanitizado. O de cancelamento registrou a propagação do sinal, o encerramento e a limpeza. O diagnóstico compatível também fundamenta as medições de montagem do isolamento. [Falha induzida](https://github.com/RODR1GU3S/dscommerce-speckit/actions/runs/47396518709) · [Cancelamento](https://github.com/RODR1GU3S/dscommerce-speckit/actions/runs/47396552593)
+
+Os manifestos locais originais da Etapa 5.9 continuam indisponíveis, e a reconferência exata das 102 evidências históricas permanece inviável. O manifesto local do Surefire foi reconstruído a partir do ZIP original do GitHub. A causa do timeout histórico de US6.9/US6.10 permanece inconclusiva. A reprovação histórica está preservada, com reteste focal e validação normativa posterior aprovados em seus respectivos SHAs, conforme o parecer da Etapa 5.22. A exceção de privacidade continua restrita à ancestralidade pública previamente aceita. As regras observáveis de `main` não impõem checks administrativos obrigatórios. O PR continua aberto em Draft, sem merge.
+
+Somente a T066 foi marcada como concluída no worktree da integração sanitizada. T067 permanece não iniciada. [T066](tasks.md#L249)

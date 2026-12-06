@@ -211,7 +211,7 @@ Configurar CI não torna seu check uma condição obrigatória de merge. Isso de
 `actionlint` não foi encontrado no `PATH` com `Get-Command actionlint -ErrorAction SilentlyContinue`; por isso não foi executado. A sintaxe YAML foi lida com SnakeYAML 2.2 já presente no cache local, usando `SafeConstructor` e rejeição de chaves duplicadas, com código de saída 0. O comando foi:
 
 ```powershell
-java --class-path C:/Users/ronal/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar target/harness-validation/ci-review/ReadWorkflowYaml.java .github/workflows/ci.yml
+java --class-path %USERPROFILE%/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar target/harness-validation/ci-review/ReadWorkflowYaml.java .github/workflows/ci.yml
 ```
 
 Esse comando é uma conferência local de sintaxe, feita no Windows com um auxiliar em `target/`, ignorado pelo Git; não é um comando necessário para executar o projeto. A estrutura foi revisada contra os requisitos: eventos, permissões, runner, timeout, referências oficiais, cache, comandos na raiz, condição de upload, caminho e retenção dos relatórios. Um parser YAML geral não substitui actionlint nem a execução no GitHub.

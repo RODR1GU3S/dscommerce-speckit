@@ -6175,3 +6175,177 @@ Os oito artefatos foram auditados e permanecem disponíveis localmente, com zero
 Os manifestos locais originais da Etapa 5.9 continuam indisponíveis, e a reconferência exata das 102 evidências históricas permanece inviável. O manifesto local do Surefire foi reconstruído a partir do ZIP original do GitHub. A causa do timeout histórico de US6.9/US6.10 permanece inconclusiva. A reprovação histórica está preservada, com reteste focal e validação normativa posterior aprovados em seus respectivos SHAs, conforme o parecer da Etapa 5.22. A exceção de privacidade continua restrita à ancestralidade pública previamente aceita. As regras observáveis de `main` não impõem checks administrativos obrigatórios. O PR continua aberto em Draft, sem merge.
 
 Somente a T066 foi marcada como concluída no worktree da integração sanitizada. T067 permanece não iniciada. [T066](tasks.md#L249)
+
+### T067 — reconciliação final da Feature 010
+
+**Parecer para revisão.** T059, T060, T062, T065 e T066 têm aceite registrado nos respectivos escopos. Esta consolidação documenta os 56 cenários e as 195 células de camada prescritas, os 32 requisitos funcionais e os oito critérios de sucesso. Os limites de evidência abaixo integram o parecer. A T067 permanece aberta para revisão e a entrega integral fica sem declaração nesta etapa. [Critérios da T067](tasks.md#L250) · [Matriz normativa](contracts/validation-matrix.md) · [Especificação](spec.md)
+
+O checkpoint documental é `integration/010-jornada-consumidora-t066-sanitized` em `7b0960ec691128186392f27cf952e3584806711d`, com árvore e índice inicialmente limpos. As referências de prova local neste registro são relativas a `target/feature010-evidence/` **do checkout original**. Os links históricos no worktree podem apontar para o seu próprio `target/`, que não contém esse acervo.
+
+#### Evidências e decisões de reutilização
+
+| Prova | Evidência conferida e alcance |
+| --- | --- |
+| T059 · US4.4 M | Windows 10 22H2, Chrome 158.0.8127.37 gráfico e contexto raiz, com CF_UNICODETEXT preparado fora do DOM, paste real e Java 21/H2 descartável. NUL inicial, intermediário e final tiveram a perda prevista nos controles nativos. O NUL inicial chegou vazio à fronteira DTO e foi rejeitado antes da verificação. O JSON ASCII colado passou e a alternativa digitada reaproveitada passou 4/4, com `typed.exit=0`. O último `native.exit` é `0`; as retomadas com `1` continuam registradas, inclusive a rodada que forneceu parte das evidências. A revisão agregadora registra a recuperação e a limpeza do clipboard e dos recursos próprios. Foram lidos `T059-e7ee677-native-resume-20261128T002628Z/native-clipboard/{review.json,result.json,native.exit}`, as observações de `T059-e7ee677-native-resume-20261128T002346Z/native-clipboard/result.json` e o registro digitado em `T059-e7ee677-20261127T232058Z/native-clipboard/`. O material consultado tem recibos e resultados por rodada. O acervo T059 consultado não apresenta manifesto agregado equivalente aos de T060/T062. O Git confirma igualdade entre `e7ee677` e o HEAD auditado nos arquivos de login, decodificador, cliente HTTP, backend e observador/fixture Java comparados. Reutilização restrita à cadeia observada no ambiente nativo original. |
+| T060 · US3.3 M e inspeção transversal | `T060-c5d638e-consolidacao-20261128T141905Z/accessibility/{consolidacao.md,manifest.json}`, 16/16 membros íntegros. O fechamento normal produziu carrinho vazio, sem avisos e sem tentativas na nova aba, antes e depois do login. Restauração extraordinária e duplicação podem recuperar ou copiar estado por iniciativa do navegador. A inspeção registra teclado, foco, rótulos, estados, contraste, alvos, tela larga, 320 CSS px e 200%, com a origem de cada observação. Toque físico ficou indisponível; há emulação. O destino do foco por clique em Cancelar no aviso de recuperação ficou indeterminado nessa observação. Reutilização como inspeção diagnóstica nas condições registradas, com os trechos corrigidos cobertos pela T062. O roteiro manual não possui um exit agregado nem constitui certificação WCAG. |
+| T062 · foco, anúncios e projeção da tentativa | `T062-aceite-c5d638e-20261129/manual-corrective/`, 50/50 membros íntegros, incluindo `resultados-reconciliados.json`, `replay.json` e os recibos. A revalidação preserva B 54/54 e R 8/8 por contexto no Chrome Windows, com JH 9/9 de prontidão. O Narrador confirmou os anúncios separados de espera e aviso, e ouviu Quantidade: 2 antes e após recarga/reauth de A. B não recebeu a projeção de A. No abandono, foram conferidos 200% com viewport de 632 CSS px e 320 CSS px com zoom de 100%, em condições separadas. A rodada dos anúncios interceptou um POST, respondeu `502` e encaminhou zero ao backend. A prova de fala vem do operador. B, JH, reconciliação e replay têm exit `0`. Em R, os históricos `R-root.exit`, `R-api.exit` e `R-api-ids.exit` são `1`; a seleção final focal `R-api-pendentes.exit` é `0`, com 3/3, e seu recibo do pai é `70`. O aceite usa o relatório e as identidades do processo focal e preserva o `70` do pai. Reutilizam-se as observações Windows para os controles corrigidos; as seleções conjuntas atuais cobrem o comportamento funcional sem estender a observação manual a outros navegadores. |
+| T065 · C6, CR e JH | `T065-C6-conjunto-c5d638e-20261130T013635Z/{u-wsl,i-wsl,b-wsl-root,b-wsl-api}`. U 774/774, I 862/862 e B 726/726 em cada contexto, 242 por navegador. `T065-c5d638e-20261129T212453Z/r-root` e `T065-CR-api-conjunto-c5d638e-20261130T130753Z/r-api` tiveram 168/168 cada, 56 por navegador, com prontidão por instância. JH 9/9 em `T056-09ce894-r02/jh`, com gates anteriores a R. Inventários e relatórios normalizados conferem por arquivo/título/projeto, com zero ausentes, excedentes, duplicatas, falhas, erros, ignorados e interrupções. Os manifestos U/I/B raiz/B `/api`/R raiz/R `/api`/JH tiveram respectivamente 24/24/25/25/29/30/44 membros íntegros. Descoberta, executor e runner retornaram `0`; nos R há Playwright `0`, em JH Wrapper `0`, e no `/api` aceito lançador, pai e WSL `0`. Os controles `1`, `70` e `127` e as reprovações históricas preservam seus resultados. O aceite da T065 comparou os insumos pertinentes e delimitou os dois specs controlados fora do recorte de R raiz. A auditoria remota posterior reconciliou as identidades na própria revisão, conservando separadamente as provas locais e a prontidão. |
+| T065 · CJ da T063 | `T063-c5d638e-20261129T201350Z/{inventario-surefire.json,resultado-cj.json,manifest.json}`, 390/390 membros íntegros. Wrapper, versão e reconciliador retornaram `0`; XML e console concordam em 7.339 testes, zero falhas, erros e ignorados, sem duplicatas ou casos iniciados sem relatório. A T064 dispensou correção Java e a T065 confirmou que os insumos pertinentes não foram invalidados. A nova execução tem XML e checkout próprios, reconciliados abaixo. |
+| T066 · configuração e auditorias anteriores | `T066-5.21.3/{integral-audit.json,evidence-manifest.json}` e `T066-5.22/{parecer.md,checkpoint.json,evidence-manifest.json}`. Conferidos 38/38 e 2/2 registros. A execução `47431400824`, tentativa 1, aprovou `8c6e8bf847a4a7c71703d148782502580a2f5048`. Os controles de falha, cancelamento e montagens provêm de diagnósticos compatíveis, com o escopo e a revisão registrados na T066. A comparação das 542 entradas folha por caminho, modo e objeto das duas árvores de merge mostrou diferenças somente em `execution.md` e `tasks.md`. Isso sustenta a reutilização das conclusões sobre configuração, isolamento e entradas constantes. Cada rodada mantém sua própria comprovação de checkout, relatório e evidência publicada. |
+
+#### Execução automática do PR #10 após o commit documental
+
+A execução `47566207888`, evento `pull_request`, tentativa 1, concluiu com sucesso. O candidato de merge é `9f108cd7903680aa0bcbb44d5e978cc8981ca671`, com pais ordenados `6b90e6f44ae2d0f407e7f6efd484a485c560922d` e `7b0960ec691128186392f27cf952e3584806711d`. Os metadados do run associam o segundo pai como HEAD do PR. O log do Maven registra o checkout da referência de merge e os sete pacotes do consumidor identificam o candidato no checkout interno. O PR permanece aberto em Draft, sem merge. [PR #10](https://github.com/RODR1GU3S/dscommerce-speckit/pull/10) · [Execução 47566207888](https://github.com/RODR1GU3S/dscommerce-speckit/actions/runs/47566207888) · [Log Maven](https://github.com/RODR1GU3S/dscommerce-speckit/actions/runs/47566207888/job/145818423416)
+
+| Job aprovado | Evidência desta tentativa | Artefato publicado |
+| --- | --- | --- |
+| Maven | 7.339/7.339, 190 XML e resumo do log concordantes | `15952517365` |
+| Typecheck-build | Typecheck, build raiz e build `/api`, exits `0` | `15952057588` |
+| Unit | 774/774 | `15952665073` |
+| Integration | 862/862 | `15951838715` |
+| Controlled-root | 726/726 | `15952348111` |
+| Controlled-api | 726/726 | `15952861937` |
+| Real-root | JH 9/9 e R 168/168 | `15952893571` |
+| Real-api | JH 9/9 e R 168/168 | `15952697747` |
+
+Os oito conteúdos baixados para conferência em memória corresponderam aos SHA-256 publicados. Nos sete pacotes do consumidor, os 112 membros manifestados conferiram em tamanho e hash, sem arquivos excedentes, e os recibos de validação, instalação e etapas pertinentes registraram `0`. Os inventários e resultados U/I/B/R/JH coincidiram com as referências locais, sem ausências, extras ou duplicatas. No ZIP Maven, classe e método parametrizado coincidiram com as 7.339 identidades de CJ, sem ausências, extras ou duplicatas. Os XML e o log registraram zero falhas, erros e ignorados. A expiração remota está registrada para 19/12/2026 UTC. Nesta revisão, os pacotes da nova rodada foram lidos em memória e não foram incorporados ao acervo local. [Metadados dos artefatos](https://api.github.com/repos/RODR1GU3S/dscommerce-speckit/actions/runs/47566207888/artifacts)
+
+#### Matriz conferida por cenário e camada
+
+As células U/I/B/R usam as identidades aprovadas dos inventários locais conferidos e reconfirmadas na nova execução. Os números de I abrangem a seleção com raiz, `/api` e casos compartilhados conforme a identidade. B/R mostram raiz e `/api`, nessa ordem, agregando Chromium, Firefox e WebKit em cada contexto. Uma identidade com dois IDs, como US6.9/US6.10, sustenta as duas células sem ser duplicada no total da seleção. O travessão indica camada fora da linha normativa. Casos complementares permanecem em seus inventários. J usa testes de regressão Java para o contrato que sustenta a linha. M conserva as condições e limites da observação. [Cenários, oráculos e camadas](contracts/validation-matrix.md#cenários-individuais)
+
+| Cenário | Requisitos | Critérios | U | I | B raiz / `/api` | R raiz / `/api` | J · CJ | M |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| US1.1 | FR-001, FR-002 | SC-001 | — | 2 | 15/15 | 3/3 | — | — |
+| US1.2 | FR-002 | SC-001 | — | 4 | 3/3 | 3/3 | — | — |
+| US1.3 | FR-001, FR-002 | SC-001 | — | 22 | 33/33 | 3/3 | Filtro literal 001/006 | — |
+| US1.4 | FR-002, FR-004 | SC-001 | — | 4 | 6/6 | 3/3 | — | — |
+| US1.5 | FR-003 | SC-001 | — | 10 | 12/12 | 3/3 | — | — |
+| US1.6 | FR-003, FR-004 | SC-001 | — | 52 | 24/24 | 3/3 | — | — |
+| US1.7 | FR-004 | SC-001 | 9 | 10 | 9/9 | — | — | — |
+| US1.8 | FR-003, FR-009, FR-032 | SC-001, SC-008 | — | 8 | 9/9 | 3/3 | Leitura de legados 001/002/005 | — |
+| US2.1 | FR-005, FR-006, FR-019 | SC-002 | 1 | — | 3/3 | — | — | — |
+| US2.2 | FR-006, FR-011 | SC-002 | 3 | — | 9/9 | 3/3 | — | — |
+| US2.3 | FR-005, FR-007 | SC-002 | 3 | 2 | 9/9 | — | — | — |
+| US2.4 | FR-007, FR-011 | SC-002 | 2 | — | 9/9 | — | — | — |
+| US2.5 | FR-008 | SC-002 | 3 | — | 9/9 | — | — | — |
+| US2.6 | FR-007 | SC-002 | 40 | — | 21/21 | — | — | — |
+| US2.7 | FR-005, FR-007, FR-011 | SC-002 | 7 | 6 | 15/15 | — | — | — |
+| US2.8 | FR-009, FR-010 | SC-002 | 7 | 16 | 18/18 | 6/6 | — | — |
+| US2.9 | FR-004, FR-010 | SC-002 | — | 44 | 24/24 | — | — | — |
+| US3.1 | FR-012 | SC-003 | — | 24 | 15/15 | 3/3 | — | — |
+| US3.2 | FR-012, FR-020 | SC-003 | — | — | 9/9 | 3/3 | — | — |
+| US3.3 | FR-012, FR-013 | SC-003 | — | — | 6/6 | — | — | T060 · sessão normal e limites |
+| US3.4 | FR-012, FR-025, FR-026, FR-029 | SC-003, SC-007 | 19 | 10 | 3/3 | — | — | — |
+| US3.5 | FR-012, FR-026, FR-027 | SC-003, SC-007 | 4 | 16 | 9/9 | 3/3 | — | — |
+| US3.6 | FR-013, FR-029 | SC-003, SC-007 | — | — | 9/9 | 3/3 | — | — |
+| US3.7 | FR-010, FR-012, FR-017 | SC-003 | — | 6 | 9/9 | 3/3 | — | — |
+| US4.1 | FR-014, FR-019, FR-026 | SC-004 | — | 4 | 3/3 | 3/3 | — | — |
+| US4.2 | FR-014, FR-015 | SC-004 | 2 | 6 | 3/3 | 3/3 | — | — |
+| US4.3 | FR-019, FR-032 | SC-004, SC-008 | — | 2 | 3/3 | 3/3 | Titular autenticado 004 | — |
+| US4.4 | FR-015, FR-016, FR-031 | SC-004, SC-008 | 217 | 226 | 129/129 | 27/27 | Login 003/D009-01 e sigilo 009 | T059 · clipboard e teclado |
+| US4.5 | FR-017, FR-018 | SC-004 | 3 | 2 | 3/3 | 3/3 | — | — |
+| US4.6 | FR-016, FR-018 | SC-004 | 2 | 10 | 9/9 | 3/3 | — | — |
+| US4.7 | FR-017, FR-019 | SC-004 | 5 | 4 | 18/18 | 3/3 | — | — |
+| US4.8 | FR-019, FR-024, FR-032 | SC-004, SC-008 | — | 6 | 9/9 | 6/6 | Autorização e roles correntes 004/007 | — |
+| US4.9 | FR-018, FR-020, FR-025, FR-029, FR-031 | SC-004, SC-007 | 4 | 6 | 12/12 | 3/3 | — | — |
+| US4.10 | FR-014, FR-018 | SC-004 | 2 | 2 | 3/3 | 3/3 | — | — |
+| US4.11 | FR-014, FR-018, FR-022 | SC-004 | 3 | 6 | 6/6 | 3/3 | — | — |
+| US4.12 | FR-014, FR-017, FR-018 | SC-004 | 5 | 10 | 12/12 | 3/3 | — | — |
+| US5.1 | FR-010, FR-019, FR-021, FR-032 | SC-005, SC-008 | 37 | 24 | 6/6 | 3/3 | Corpo estrito e titular 004 | — |
+| US5.2 | FR-009, FR-010, FR-019 | SC-005 | 13 | 18 | 12/12 | 6/6 | — | — |
+| US5.3 | FR-020, FR-021 | SC-005 | 1 | 2 | 9/9 | 3/3 | — | — |
+| US5.4 | FR-011, FR-022 | SC-005 | — | 2 | 3/3 | 3/3 | — | — |
+| US5.5 | FR-021, FR-022 | SC-005 | — | 22 | 33/33 | 3/3 | 201 e mapeamento 004 | — |
+| US5.6 | FR-022, FR-023 | SC-005 | — | 2 | 3/3 | 3/3 | — | — |
+| US5.7 | FR-016, FR-024, FR-026 | SC-006 | 29 | 26 | 39/39 | 18/18 | Recusas HTTP e autorização 004 | — |
+| US5.8 | FR-007, FR-011, FR-024, FR-032 | SC-006, SC-008 | — | 14 | 9/9 | 9/9 | Atomicidade e limites 004 | — |
+| US5.9 | FR-011, FR-022, FR-032 | SC-006, SC-008 | — | 2 | 3/3 | 3/3 | Valores históricos e limites 004/008 | — |
+| US6.1 | FR-021, FR-025, FR-026 | SC-007 | FR-025 U02 e US6.5 U03/U04 | 30 | 18/18 | 3/3 | — | — |
+| US6.2 | FR-022, FR-025 | SC-007 | — | 24 | 21/21 | — | — | — |
+| US6.3 | FR-025, FR-026 | SC-007 | 3 | 24 | 6/6 | — | Falha e rollback observável 004 | — |
+| US6.4 | FR-013, FR-025, FR-026 | SC-007 | — | 24 | 3/3 | 3/3 | — | — |
+| US6.5 | FR-026, FR-027 | SC-007 | 4 | 34 | 24/24 | 3/3 | — | — |
+| US6.6 | FR-025, FR-029, FR-030, FR-031 | SC-007, SC-008 | — | 12 | 12/12 | 3/3 | Titularidade/erros 007 e pagamento 008 | — |
+| US6.7 | FR-019, FR-028 | SC-007 | 5 | 16 | 33/33 | 3/3 | — | — |
+| US6.8 | FR-026, FR-028, FR-029, FR-032 | SC-007, SC-008 | 2 | 14 | 15/15 | 3/3 | Novo pedido para repetição 004 | — |
+| US6.9 | FR-018, FR-022, FR-025, FR-029 | SC-004, SC-007 | 6 | 10 | 18/18 | 3/3 | — | — |
+| US6.10 | FR-018, FR-029, FR-031 | SC-004, SC-007 | 1 | 12 | 21/21 | 3/3 | — | — |
+| US6.11 | FR-020, FR-021, FR-022, FR-029 | SC-007 | 9 | 18 | 18/18 | 6/6 | — | — |
+
+Em US6.1, o inventário U não contém esse rótulo literal. O vínculo foi conferido pelo oráculo de `us6-uncertainty.test.ts`: FR-025 U02 classifica falha de transporte como incerteza, e US6.5 U03/U04 conserva a identidade e o snapshot imutável na retomada. I, B e R comprovam o percurso de transporte e a ausência de reenvio nos respectivos ambientes. A lacuna de rotulagem fica registrada, sem alterar a matriz ou a seleção.
+
+Nas células J, a cobertura de filtro e legados vem dos grupos de catálogo e de `PublicCatalogNameFilterIntegrationTest` e `AdminProductLegacyReadIntegrationTest`. Login e sigilo usam o grupo 003/D009-01 e `CustomerRegistrationPasswordHttpIntegrationTest`, `CustomerRegistrationLegacyAccountTest` e `AuthenticationSensitiveLoggingTest`. Corpo estrito, titular, 201, integralidade e históricos usam `OrderTrailingContentIntegrationTest`, `OrderSecurityIntegrationTest`, `OrderRegistrationIntegrationTest`, `OrderServiceContextTest` e `OrderRollbackIntegrationTest`. Em US6.3, `OrderRollbackIntegrationTest` e `OrderFrameworkHttpErrorIntegrationTest` delimitam respectivamente a transação e o erro HTTP observáveis; a classificação de incerteza do consumidor está em U/I/B. Para US6.6, `OwnOrderQuerySecurityHttpIntegrationTest`, `OwnOrderQueryFailureHttpIntegrationTest` e `PaymentAuthorizationHttpIntegrationTest` preservam titularidade, recusas e pagamento, enquanto R observa o apoio independente e I/B preservam a ausência de correlação conclusiva. Em US6.8, `OrderRegistrationIntegrationTest` confirma novo pedido após resposta descartada e após confirmação anterior. O inventário CJ registra as classes e métodos efetivos. As regressões de administração e cadastro são complementares, com manutenção e sigilo 005/009 preservados.
+
+#### Rastreabilidade dos 32 requisitos e dos oito critérios
+
+Cada requisito abaixo foi cruzado com as linhas da matriz e herda os resultados e limites de suas camadas. O cruzamento é por cenário e oráculo, com as exceções de escopo e rastreabilidade detalhadas neste registro.
+
+| Requisito | Cenários e camadas reconciliados na tabela acima |
+| --- | --- |
+| FR-001 | US1.1, US1.3 |
+| FR-002 | US1.1, US1.2, US1.3, US1.4 |
+| FR-003 | US1.5, US1.6, US1.8 |
+| FR-004 | US1.4, US1.6, US1.7, US2.9 |
+| FR-005 | US2.1, US2.3, US2.7 |
+| FR-006 | US2.1, US2.2 |
+| FR-007 | US2.3, US2.4, US2.6, US2.7, US5.8 |
+| FR-008 | US2.5 |
+| FR-009 | US1.8, US2.8, US5.2 |
+| FR-010 | US2.8, US2.9, US3.7, US5.1, US5.2 |
+| FR-011 | US2.2, US2.4, US2.7, US5.4, US5.8, US5.9 |
+| FR-012 | US3.1, US3.2, US3.3, US3.4, US3.5, US3.7 |
+| FR-013 | US3.3, US3.6, US6.4 |
+| FR-014 | US4.1, US4.2, US4.10, US4.11, US4.12 |
+| FR-015 | US4.2, US4.4 |
+| FR-016 | US4.4, US4.6, US5.7 |
+| FR-017 | US3.7, US4.5, US4.7, US4.12 |
+| FR-018 | US4.5, US4.6, US4.9, US4.10, US4.11, US4.12, US6.9, US6.10 |
+| FR-019 | US2.1, US4.1, US4.3, US4.7, US4.8, US5.1, US5.2, US6.7 |
+| FR-020 | US3.2, US4.9, US5.3, US6.11 |
+| FR-021 | US5.1, US5.3, US5.5, US6.1, US6.11 |
+| FR-022 | US4.11, US5.4, US5.5, US5.6, US5.9, US6.2, US6.9, US6.11 |
+| FR-023 | US5.6 |
+| FR-024 | US4.8, US5.7, US5.8 |
+| FR-025 | US3.4, US4.9, US6.1, US6.2, US6.3, US6.4, US6.6, US6.9 |
+| FR-026 | US3.4, US3.5, US4.1, US5.7, US6.1, US6.3, US6.4, US6.5, US6.8 |
+| FR-027 | US3.5, US6.5 |
+| FR-028 | US6.7, US6.8 |
+| FR-029 | US3.4, US3.6, US4.9, US6.6, US6.8, US6.9, US6.10, US6.11 |
+| FR-030 | US6.6 |
+| FR-031 | US4.4, US4.9, US6.6, US6.10 |
+| FR-032 | US1.8, US4.3, US4.8, US5.1, US5.8, US5.9, US6.8 |
+
+| Critério | Cenários reconciliados | Evidência e limite determinante |
+| --- | --- | --- |
+| SC-001 | US1.1, US1.2, US1.3, US1.4, US1.5, US1.6, US1.7, US1.8 | Catálogo, paginação, detalhe e legado exercitados em I/B/R conforme a linha; CJ preserva a leitura pública. |
+| SC-002 | US2.1, US2.2, US2.3, US2.4, US2.5, US2.6, US2.7, US2.8, US2.9 | U/I/B conferem quantidades e prévia; R comprova os recortes reais definidos na matriz. |
+| SC-003 | US3.1, US3.2, US3.3, US3.4, US3.5, US3.6, US3.7 | Isolamento e recarga aprovados no recorte automatizado; T060 comprova fechamento normal no ambiente observado, com limites de restore e duplicação. |
+| SC-004 | US4.1, US4.2, US4.3, US4.4, US4.5, US4.6, US4.7, US4.8, US4.9, US4.10, US4.11, US4.12, US6.9, US6.10 | Identidade e troca aprovadas nos recortes I/B/R e CJ aplicáveis; US4.4 conserva a distinção entre entrada sintética B, recepção Java R e Clipboard M. |
+| SC-005 | US5.1, US5.2, US5.3, US5.4, US5.5, US5.6 | Seleção aprovada para prévia, bloqueio paralelo e confirmação; T062 complementa foco e dois anúncios do checkout. |
+| SC-006 | US5.7, US5.8, US5.9 | Recusas e histórico financeiro exercitados nas camadas previstas; CJ cobre atomicidade e proteção das operações existentes. |
+| SC-007 | US3.4, US3.5, US3.6, US4.9, US6.1, US6.2, US6.3, US6.4, US6.5, US6.6, US6.7, US6.8, US6.9, US6.10, US6.11 | Incerteza, persistência da tentativa, novo envio deliberado e ausência de retry reconciliados; controles de transporte e observação real mantêm seus limites. |
+| SC-008 | US1.8, US4.3, US4.4, US4.8, US5.1, US5.8, US5.9, US6.6, US6.8 | CJ de 001–009, nove testes de suporte 010 e cruzamentos CR preservam contratos, titularidade, autenticação e valores nos ambientes conferidos; D009-01 e IV005 mantêm o escopo original. |
+
+#### Limites, privacidade e encaminhamento de revisão
+
+- **T066.** Permanecem indisponíveis os manifestos locais originais da 5.9 e a reconferência exata das 102 evidências históricas. O manifesto local de membros do Surefire da rodada anterior foi reconstruído do ZIP original. O timeout US6.9/US6.10 preserva sua reprovação histórica e causa inconclusiva, com reteste focal e validação normativa aprovados nas respectivas revisões. O aceite dos quatro worktrees temporários é somente operacional. Disponibilidade e conteúdo seguem sem comprovação, causa indeterminada e a única cópia de sombra localizada antecede a criação dos diretórios. A exceção de privacidade cobre somente a ancestralidade pública aceita. As regras observáveis de `main` registradas na T066 não impunham checks administrativos obrigatórios.
+- **Manual e fronteiras.** B16 em WebKit preserva a classificação de transformação anterior à validação do LF original, conforme o aceite C4; a rejeição do original nessa combinação ficou sem comprovação. A colagem sintética B e a observação no Java R têm oráculos próprios. T059 conserva a perda nativa como controle negativo e o teclado/JSON ASCII como alternativas comprovadas naquela sessão. O toque físico ficou indisponível, com evidência apenas de emulação. Permanece a distinção entre zoom medido e condição relatada. Na inspeção original da T060, o destino do foco após clicar em **Cancelar** no aviso de recuperação ficou indeterminado. Na versão corrigida, a revalidação da T062 confirmou que o clique devolveu o foco ao acionador **Abandonar estado local** em duas condições separadas, a 200% de zoom e a 320 CSS px com zoom de 100%. A reprodução está em `T062-aceite-c5d638e-20261129/manual-corrective/replay.json` no acervo de evidências do checkout original. [Revalidação T062](#t062--revalidação-manual-do-abandono-e-da-tentativa-incerta-2026-11-29) As provas Windows/H2 e Ubuntu/H2 mantêm alcances próprios; PostgreSQL, produção, crash recovery e commit indeterminado ficam fora da comprovação.
+- **Governança.** D009-01 mantém a evolução aditiva do login por nome exato e senha original no domínio aprovado, sem estender limites cadastrais à parcela legada. IV005 permanece **EXCEÇÃO DOCUMENTADA, sem PASS estrito**. As fronteiras de API, camadas Java, titularidade, validação e erros, bem como spec, checklist, desenho, históricos, `main` e seleção da feature, são preservadas pelo delta exclusivamente documental. Os acervos brutos, vetores e dados de sessão permanecem nos locais de evidência. [D009-01](../009-cadastrar-cliente/plan.md) · [IV005](../005-manter-produtos/plan.md) · [Plano 010](plan.md)
+
+#### Propostas por checkpoint
+
+| Checkpoint | Proposta ou referência de revisão |
+| --- | --- |
+| C0 | `chore(consumer): prepare exact types, API transport and test harness` |
+| C1 | `feat(consumer): browse public catalog and product details` |
+| C2 | `feat(consumer): edit cart with exact quantities and previews` |
+| C3 | `feat(consumer): restore cart within an isolated tab session` |
+| C4 | `feat(consumer): bind cart ownership and preserve exact login input` |
+| C5 | `feat(consumer): confirm orders from immutable cart snapshots` |
+| C6 | `feat(consumer): retain uncertain attempts and guard late results` |
+| CR, M e CJ | `test(consumer): verify real backend journeys and native input limits` |
+| T066 | Configuração em `7a87a76229df16202f1ac6bf81810f02505b66ca` e encerramento documental publicado em `7b0960ec691128186392f27cf952e3584806711d`. |
+| T067 | `docs(consumer): record journey coverage and evidence limits`, para `execution.md` e `tasks.md` após revisão. |
+
+As propostas C0–C6 e CR/M/CJ são as referências históricas do plano de commits em [tasks.md](tasks.md#estratégia-incremental-e-propostas-de-commits). A T067 consolida a trilha para revisão. Nesta etapa houve conferência documental, de hashes, relatórios, recibos e metadados remotos. Nenhum teste ou workflow foi disparado.

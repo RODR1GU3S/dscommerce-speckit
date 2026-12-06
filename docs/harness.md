@@ -1,4 +1,4 @@
-# SDD e Harness Engineering no DSCommerce
+# SDD e Harness Engineering no E-commerce — SDD
 
 Este projeto serve ao aprendizado de desenvolvimento de software e à construção de um portfólio. O processo deve permitir que outra pessoa entenda o problema, acompanhe as decisões e examine as evidências do resultado.
 

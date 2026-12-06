@@ -1,6 +1,8 @@
-# DSCommerce
+# E-commerce — SDD
 
-Spring Boot backend service for DSCommerce learning features.
+E-commerce portfolio project with a Spring Boot backend and a consumer frontend, developed using Spec-Driven Development (SDD), Test-Driven Development (TDD), and Harness Engineering.
+
+Originally developed as DSCommerce, based on the DevSuperior learning project; the new name preserves the repository history and the recorded development evidence.
 
 ## Requirements and Maven Wrapper
 

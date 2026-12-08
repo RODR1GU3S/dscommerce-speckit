@@ -73,7 +73,7 @@ Não gerar tasks.md nesta fase.
 Mudanças futuras, não realizadas:
 
 ~~~text
-src/main/java/com/devsuperior/dscommerce/
+src/main/java/com/rodr1gu3s/ecommerce/
   controllers/AdminPaymentController.java
   controllers/handlers/PaymentRegistrationExceptionHandler.java
   dto/PaymentRegistrationRequestDTO.java
@@ -93,7 +93,7 @@ src/main/java/com/devsuperior/dscommerce/
   config/PaymentRequestJsonConfig.java
   config/SecurityConfig.java           cadeia scoped anterior a /admin/**
   security/                           entry point/denied de pagamento
-src/test/java/com/devsuperior/dscommerce/
+src/test/java/com/rodr1gu3s/ecommerce/
   controllers/ services/ repositories/ dto/ security/ config/ fixtures/
 ~~~
 

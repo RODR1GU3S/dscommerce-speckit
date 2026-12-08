@@ -37,7 +37,7 @@ function deferred<T>() {
 }
 
 const accounts = Object.keys(ACCOUNTS) as Account[];
-const className = 'com.devsuperior.dscommerce.config.ConsumerJourneySupportTest';
+const className = 'com.rodr1gu3s.ecommerce.config.ConsumerJourneySupportTest';
 const baseTimeout = 12_000;
 
 function password(seed: string, variant: PasswordVariant): string {

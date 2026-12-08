@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: DSCommerce Login API
+  title: E-commerce — SDD Login API
   version: 0.1.0
   description: Login by exact, case-sensitive name and password. No refresh token or resource authorization is provided.
 paths:

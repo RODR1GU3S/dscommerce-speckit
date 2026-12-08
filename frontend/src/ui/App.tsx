@@ -467,7 +467,7 @@ export function App({ api, recovery }: AppProps) {
   }, []);
 
   useLayoutEffect(() => {
-    document.title = title + ' | DSCommerce';
+    document.title = title + ' | E-commerce — SDD';
     headingRef.current?.focus();
   }, [title, navigation.href, navigation.recovered]);
 
@@ -479,9 +479,9 @@ export function App({ api, recovery }: AppProps) {
       }}>Pular para o conteúdo</a>
       <header className="site-header">
         <div className="layout site-header__content">
-          <a className="brand" href={routeHref({ kind: 'catalog' })} rel="noopener" aria-label="DSCommerce, catálogo">
-            <span className="brand__mark" aria-hidden="true">DS</span>
-            <span>DSCommerce</span>
+          <a className="brand" href={routeHref({ kind: 'catalog' })} rel="noopener" aria-label="E-commerce — SDD, catálogo">
+            <span className="brand__mark" aria-hidden="true">E</span>
+            <span>E-commerce — SDD</span>
           </a>
           <nav aria-label="Navegação principal">
             <ul className="nav-list">
@@ -566,7 +566,7 @@ export function App({ api, recovery }: AppProps) {
           if (accept) acceptRecovery(abandonLocalSession({ sessionId: crypto.randomUUID(), documentId: DOCUMENT_ID }));
           else setAbandoning(false);
         }} />}
-      <footer className="site-footer"><div className="layout">DSCommerce</div></footer>
+      <footer className="site-footer"><div className="layout">E-commerce — SDD</div></footer>
     </>
   );
 }

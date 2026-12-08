@@ -114,7 +114,7 @@ jobs:
             expected: 168
             database: H2 em memória descartável por cenário
             ttls: [PT15M, PT2S]
-            jh: {selection: com.devsuperior.dscommerce.config.ConsumerJourneySupportTest, expected: 9}
+            jh: {selection: com.rodr1gu3s.ecommerce.config.ConsumerJourneySupportTest, expected: 9}
           - stage: real-api
             minutes: 100
             layer: R
@@ -125,7 +125,7 @@ jobs:
             expected: 168
             database: H2 em memória descartável por cenário
             ttls: [PT15M, PT2S]
-            jh: {selection: com.devsuperior.dscommerce.config.ConsumerJourneySupportTest, expected: 9}
+            jh: {selection: com.rodr1gu3s.ecommerce.config.ConsumerJourneySupportTest, expected: 9}
     defaults:
       run:
         shell: bash

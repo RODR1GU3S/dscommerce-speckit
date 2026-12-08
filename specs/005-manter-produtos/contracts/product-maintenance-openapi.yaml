@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: DSCommerce Administrative Product Maintenance API
+  title: E-commerce — SDD Administrative Product Maintenance API
   version: 0.1.0
   description: >-
     Planned Feature 005 only. All operations require an authenticated account

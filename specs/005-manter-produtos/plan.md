@@ -78,7 +78,7 @@ specs/005-manter-produtos/
 ### Source Code (repository root)
 
 ```text
-src/main/java/com/devsuperior/dscommerce/
+src/main/java/com/rodr1gu3s/ecommerce/
 ├── controllers/                    # futuros AdminProductController/AdminCategoryController
 │   └── handlers/                   # adaptação central administrativa de erros
 ├── dto/                            # DTOs administrativos separados dos públicos
@@ -88,7 +88,7 @@ src/main/java/com/devsuperior/dscommerce/
 ├── entities/                       # substituição integral de Product e integridade de associações
 ├── security/                       # adaptadores administrativos, identidade existente reutilizada
 └── config/                         # cadeia ADMIN e leitor JSON somente para DTO administrativo
-src/test/java/com/devsuperior/dscommerce/
+src/test/java/com/rodr1gu3s/ecommerce/
 ├── controllers/                    # futura integração HTTP/segurança/persistência/regressões
 ├── services/                       # políticas, guardas tardias e atomicidade
 ├── repositories/                   # busca real e constraints independentes

@@ -11,11 +11,11 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.devsuperior</groupId>
-    <artifactId>dscommerce</artifactId>
+    <groupId>com.rodr1gu3s</groupId>
+    <artifactId>e-commerce-sdd</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>dscommerce</name>
-    <description>DSCommerce backend service</description>
+    <name>E-commerce — SDD</name>
+    <description>E-commerce — SDD backend service</description>
 
     <properties>
         <java.version>21</java.version>

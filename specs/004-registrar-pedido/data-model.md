@@ -43,7 +43,7 @@ Subtotais e total não precisam de colunas redundantes: quantity e unitPrice imu
 
 ## Product preservado
 
-[Product atual](../../src/main/java/com/devsuperior/dscommerce/entities/Product.java) usa BigDecimal DECIMAL(19,2) e @PositiveOrZero. Continua aceitando zero no cadastro/modelo; a regra > 0 é do pedido e será avaliada em OrderService. Sem mudanças em Product, suas categorias, catálogo, detalhes ou suas validações. Preço negativo no teste da compra será preparado por JDBC isolado, sem remover validações existentes.
+[Product atual](../../src/main/java/com/rodr1gu3s/ecommerce/entities/Product.java) usa BigDecimal DECIMAL(19,2) e @PositiveOrZero. Continua aceitando zero no cadastro/modelo; a regra > 0 é do pedido e será avaliada em OrderService. Sem mudanças em Product, suas categorias, catálogo, detalhes ou suas validações. Preço negativo no teste da compra será preparado por JDBC isolado, sem remover validações existentes.
 
 ## Tipos e cálculos
 

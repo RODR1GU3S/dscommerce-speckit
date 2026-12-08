@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: DSCommerce Public Catalog Name Filter - Feature 006
+  title: E-commerce — SDD Public Catalog Name Filter - Feature 006
   version: 0.2.0
   description: >-
     Planned extension of the public GET /products contract. Not implemented or

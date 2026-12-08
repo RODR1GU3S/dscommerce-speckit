@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: DSCommerce Customer Registration - Feature 009
+  title: E-commerce — SDD Customer Registration - Feature 009
   version: 0.2.0
   description: >-
     Proposed design only. Not implemented or functionally validated.

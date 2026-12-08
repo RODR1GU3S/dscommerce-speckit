@@ -13,7 +13,7 @@
 
 Uma conta possui pedidos; cada pedido possui itens; cada item referencia produto existente. Unicidades `(order_id, product_id)` e `(order_id, position)`, FKs e verificações de quantidade/preço/posição já existem. `Order.items` declara `@OrderBy("position ASC")`. A 005 impede excluir produto referenciado. Não congelar nome/imagem ou criar associação nova.
 
-Fontes: [Order](../../src/main/java/com/devsuperior/dscommerce/entities/Order.java), [OrderItem](../../src/main/java/com/devsuperior/dscommerce/entities/OrderItem.java), [Product](../../src/main/java/com/devsuperior/dscommerce/entities/Product.java), [UserAccount](../../src/main/java/com/devsuperior/dscommerce/entities/UserAccount.java), [OrderStatus](../../src/main/java/com/devsuperior/dscommerce/entities/OrderStatus.java).
+Fontes: [Order](../../src/main/java/com/rodr1gu3s/ecommerce/entities/Order.java), [OrderItem](../../src/main/java/com/rodr1gu3s/ecommerce/entities/OrderItem.java), [Product](../../src/main/java/com/rodr1gu3s/ecommerce/entities/Product.java), [UserAccount](../../src/main/java/com/rodr1gu3s/ecommerce/entities/UserAccount.java), [OrderStatus](../../src/main/java/com/rodr1gu3s/ecommerce/entities/OrderStatus.java).
 
 ## Projeções de API propostas
 

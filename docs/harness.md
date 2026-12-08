@@ -1,5 +1,7 @@
 # SDD e Harness Engineering no E-commerce — SDD
 
+Consulte o [mapa da renomeação técnica](renomeacao-tecnica.md) para os identificadores usados em novas execuções e a leitura das evidências anteriores.
+
 Este projeto serve ao aprendizado de desenvolvimento de software e à construção de um portfólio. O processo deve permitir que outra pessoa entenda o problema, acompanhe as decisões e examine as evidências do resultado.
 
 SDD (Specification-Driven Development) organiza o desenvolvimento a partir de requisitos explícitos. Neste repositório, o Spec Kit estrutura especificação, planejamento e tarefas. A [constituição](../.specify/memory/constitution.md) governa as decisões: Java/Spring Boot, arquitetura em camadas, DTOs, persistência, validação e tratamento centralizado de erros.

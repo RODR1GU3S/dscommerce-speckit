@@ -69,18 +69,18 @@ specs/002-visualizar-detalhes-produto/
 ```text
 src/
 |- main/
-|  |- java/com/devsuperior/dscommerce/controllers/
-|  |- java/com/devsuperior/dscommerce/controllers/handlers/
-|  |- java/com/devsuperior/dscommerce/dto/
-|  |- java/com/devsuperior/dscommerce/entities/
-|  |- java/com/devsuperior/dscommerce/repositories/
-|  |- java/com/devsuperior/dscommerce/services/
+|  |- java/com/rodr1gu3s/ecommerce/controllers/
+|  |- java/com/rodr1gu3s/ecommerce/controllers/handlers/
+|  |- java/com/rodr1gu3s/ecommerce/dto/
+|  |- java/com/rodr1gu3s/ecommerce/entities/
+|  |- java/com/rodr1gu3s/ecommerce/repositories/
+|  |- java/com/rodr1gu3s/ecommerce/services/
 |  `- resources/
 `- test/
-   |- java/com/devsuperior/dscommerce/controllers/
-   |- java/com/devsuperior/dscommerce/fixtures/
-   |- java/com/devsuperior/dscommerce/repositories/
-   |- java/com/devsuperior/dscommerce/services/
+   |- java/com/rodr1gu3s/ecommerce/controllers/
+   |- java/com/rodr1gu3s/ecommerce/fixtures/
+   |- java/com/rodr1gu3s/ecommerce/repositories/
+   |- java/com/rodr1gu3s/ecommerce/services/
    `- resources/
 pom.xml
 README.md

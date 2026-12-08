@@ -37,7 +37,7 @@ Leitura HTTP do metadado publicado de `lossless-json` confirmou nome/versão/lic
 
 **Alternativas**: Cross-origin exige CORS novo; servir assets via Spring acopla builds sem necessidade. Hash routes evitam colisão com `/products`/`/orders` e fallback HTML sobre erro de API. Não inferir contexto por 404 nem alternar destino após falha de POST.
 
-Fontes: [Vite server/proxy](https://vite.dev/config/server-options), [preview](https://vite.dev/config/preview-options), [SecurityConfig](../../src/main/java/com/devsuperior/dscommerce/config/SecurityConfig.java), [propriedades atuais](../../src/main/resources/application.properties). Sem mudança de CORS/CSRF/guards/defaults de produção.
+Fontes: [Vite server/proxy](https://vite.dev/config/server-options), [preview](https://vite.dev/config/preview-options), [SecurityConfig](../../src/main/java/com/rodr1gu3s/ecommerce/config/SecurityConfig.java), [propriedades atuais](../../src/main/resources/application.properties). Sem mudança de CORS/CSRF/guards/defaults de produção.
 
 ## R4 — Sessão por aba
 
@@ -57,7 +57,7 @@ Não há refresh ou `/me` a inventar. Token não fornece roles suficientes para 
 
 **Alternativas**: Persistir token aumenta exposição sem necessidade. Cookie HttpOnly exige backend novo. Verificar HS256 no navegador exporia segredo. Não enviar tokens a imagens/URLs arbitrárias; nem senha/token em URLs, logs, relatórios, sessão ou evidências. Não despejar respostas/erros completos. Preservar nome exato/senha original e domínio aditivo 009, sem trim ou restrição retroativa 003.
 
-Fontes: [RFC7519](https://www.rfc-editor.org/rfc/rfc7519.html), [JwtTokenService](../../src/main/java/com/devsuperior/dscommerce/services/JwtTokenService.java), [conversor](../../src/main/java/com/devsuperior/dscommerce/security/OrderJwtAuthenticationConverter.java), [OWASP Logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
+Fontes: [RFC7519](https://www.rfc-editor.org/rfc/rfc7519.html), [JwtTokenService](../../src/main/java/com/rodr1gu3s/ecommerce/services/JwtTokenService.java), [conversor](../../src/main/java/com/rodr1gu3s/ecommerce/security/OrderJwtAuthenticationConverter.java), [OWASP Logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
 
 **Correção do P2 de entrada exata**: a captura de `clipboardData` não recupera NUL perdido anteriormente. [CF_UNICODETEXT](https://learn.microsoft.com/en-us/windows/win32/dataxchg/standard-clipboard-formats) termina no NUL e [Chromium ReadTextInternal/TrimAfterNull](https://chromium.googlesource.com/chromium/src/+/main/ui/base/clipboard/clipboard_win.cc) corta a leitura nesse ponto. O [campo HTML de senha](https://html.spec.whatwg.org/multipage/input.html#password-state-(type=password)) também sanitiza CR/LF. Não declarar essa combinação suficiente para D009-01.
 
@@ -75,7 +75,7 @@ Catálogo tem preço número JSON: ler léxico com `LosslessNumber.toString()`, 
 
 **Alternativas**: `response.json()` perde precisão antes da correção. Reviver nativo com `context.source` depende de compatibilidade específica. Parser JSON próprio aumenta risco; biblioteca decimal ampla é dispensável para centavos. `BigInt` sozinho não resolve parse/stringify nativo.
 
-Fontes: [lossless-json](https://github.com/josdejong/lossless-json), [JSON.parse](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse), [BigInt](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt), [JSON004](../../src/main/java/com/devsuperior/dscommerce/config/OrderRequestJsonConfig.java), [fronteiras 004](../004-registrar-pedido/contracts/README.md).
+Fontes: [lossless-json](https://github.com/josdejong/lossless-json), [JSON.parse](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse), [BigInt](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt), [JSON004](../../src/main/java/com/rodr1gu3s/ecommerce/config/OrderRequestJsonConfig.java), [fronteiras 004](../004-registrar-pedido/contracts/README.md).
 
 ## R7 — Tentativa e incerteza
 
@@ -105,7 +105,7 @@ O emissor JWT atual usa `Instant.now()`. Reutilizar a fixture sem importar o rel
 
 CI futura: regressão Maven preservada, jobs próprios do consumidor Ubuntu 24.04/Node fixado/`npm ci`, navegador e relatórios por SHA/evento. Nenhuma CI alterada agora. Contagens 7330/sucesso 009 são históricos, não aprovação010.
 
-Fontes: [fixture](../../src/test/java/com/devsuperior/dscommerce/fixtures/OrderTestFixture.java), [configuração explícita](../../src/test/java/com/devsuperior/dscommerce/config/OrderTestConfig.java), [Maven run/test-run](https://docs.spring.io/spring-boot/3.3/maven-plugin/run.html), [CI atual](../../.github/workflows/ci.yml). Docs 3.3 podem exibir patch posterior ao 3.3.4 fixado; confirmar parâmetros no plugin efetivo durante implementação, sem atualizar backend.
+Fontes: [fixture](../../src/test/java/com/rodr1gu3s/ecommerce/fixtures/OrderTestFixture.java), [configuração explícita](../../src/test/java/com/rodr1gu3s/ecommerce/config/OrderTestConfig.java), [Maven run/test-run](https://docs.spring.io/spring-boot/3.3/maven-plugin/run.html), [CI atual](../../.github/workflows/ci.yml). Docs 3.3 podem exibir patch posterior ao 3.3.4 fixado; confirmar parâmetros no plugin efetivo durante implementação, sem atualizar backend.
 
 ## Conclusão da pesquisa
 

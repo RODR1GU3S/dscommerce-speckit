@@ -15,7 +15,7 @@ Removed sections:
 Follow-up TODOs:
 - None
 -->
-# DSCommerce Backend Constitution
+# E-commerce — SDD Backend Constitution
 
 ## Core Principles
 

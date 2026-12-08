@@ -2,7 +2,7 @@
 
 E-commerce portfolio project with a Spring Boot backend and a consumer frontend, developed using Spec-Driven Development (SDD), Test-Driven Development (TDD), and Harness Engineering.
 
-Originally developed as DSCommerce, based on the DevSuperior learning project; the new name preserves the repository history and the recorded development evidence.
+Originally developed as DSCommerce, based on the DevSuperior learning project; the new name preserves the repository history and the recorded development evidence. See the [technical rename map](docs/renomeacao-tecnica.md) for current build and runtime identifiers.
 
 ## Requirements and Maven Wrapper
 

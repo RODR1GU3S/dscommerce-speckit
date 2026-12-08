@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: DSCommerce Own Order Queries - Feature 008 evolution
+  title: E-commerce — SDD Own Order Queries - Feature 008 evolution
   version: 0.2.0
   description: >-
     Complete replacement for the Feature 007 own-order query contract after

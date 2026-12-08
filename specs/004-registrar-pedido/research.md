@@ -8,10 +8,10 @@ Pesquisa de desenho; nenhum comportamento foi implementado ou testado nesta etap
 
 - Raiz `%USERPROFILE%/dscommerce-speckit`, branch real `004-registrar-pedido`, HEAD acima e checkout inicialmente limpo. `.specify/feature.json` seleciona esta feature; `SPECIFY_FEATURE` e `SPECIFY_FEATURE_DIRECTORY` não estão definidos. O campo BRANCH do setup foi cruzado com Git.
 - [AGENTS.md](../../AGENTS.md), [constituição](../../.specify/memory/constitution.md), [harness](../../docs/harness.md), artefatos das features 001–003 e código existente foram consultados. Os planos antigos descrevem seus momentos históricos; o código atual prevalece para determinar dependências presentes.
-- [Product](../../src/main/java/com/devsuperior/dscommerce/entities/Product.java) já usa BigDecimal, coluna de precisão 19 e escala 2, e `@PositiveOrZero`. Catálogo e detalhes retornam preços como números JSON. Não será alterado.
-- [UserAccount](../../src/main/java/com/devsuperior/dscommerce/entities/UserAccount.java) contém id, name e passwordHash; ainda não tem perfis. Não há Order/OrderItem ou operação de pedidos.
-- [JwtConfig](../../src/main/java/com/devsuperior/dscommerce/config/JwtConfig.java) fornece encoder/decoder HS256 com a mesma chave externa. [JwtTokenService](../../src/main/java/com/devsuperior/dscommerce/services/JwtTokenService.java) emite sub como id textual, name, iat e exp; não há claims de perfis, iss ou aud.
-- [SecurityConfig](../../src/main/java/com/devsuperior/dscommerce/config/SecurityConfig.java) é stateless, sem CSRF, permite todas as requisições e usa SAMEORIGIN. Emitir JWT ainda não protege rotas.
+- [Product](../../src/main/java/com/rodr1gu3s/ecommerce/entities/Product.java) já usa BigDecimal, coluna de precisão 19 e escala 2, e `@PositiveOrZero`. Catálogo e detalhes retornam preços como números JSON. Não será alterado.
+- [UserAccount](../../src/main/java/com/rodr1gu3s/ecommerce/entities/UserAccount.java) contém id, name e passwordHash; ainda não tem perfis. Não há Order/OrderItem ou operação de pedidos.
+- [JwtConfig](../../src/main/java/com/rodr1gu3s/ecommerce/config/JwtConfig.java) fornece encoder/decoder HS256 com a mesma chave externa. [JwtTokenService](../../src/main/java/com/rodr1gu3s/ecommerce/services/JwtTokenService.java) emite sub como id textual, name, iat e exp; não há claims de perfis, iss ou aud.
+- [SecurityConfig](../../src/main/java/com/rodr1gu3s/ecommerce/config/SecurityConfig.java) é stateless, sem CSRF, permite todas as requisições e usa SAMEORIGIN. Emitir JWT ainda não protege rotas.
 - H2 é o banco local/de testes; o perfil test cria e remove o schema e usa import.sql. Os testes públicos dependem de 52 produtos. Slices MVC importam SecurityConfig; testes JPA usam transação de teste. Esses detalhes orientam isolamento e regressões.
 
 ## D1 — JWT e proteção restrita à nova operação

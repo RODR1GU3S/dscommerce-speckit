@@ -68,7 +68,7 @@ specs/006-filtrar-catalogo-produtos/
 ### Source Code (repository root)
 
 ```text
-src/main/java/com/devsuperior/dscommerce/
+src/main/java/com/rodr1gu3s/ecommerce/
 ├── controllers/ProductController.java              # futura entrada name
 ├── services/ProductCatalogService.java             # futuro ramo de filtro
 ├── services/AdminProductQueryService.java           # futuro uso de helper/método neutro
@@ -76,7 +76,7 @@ src/main/java/com/devsuperior/dscommerce/
 ├── repositories/ProductRepository.java             # renomear somente consulta filtrada
 ├── dto/                                            # DTOs existentes, sem mudanças de contrato
 └── entities/                                       # inalteradas
-src/test/java/com/devsuperior/dscommerce/
+src/test/java/com/rodr1gu3s/ecommerce/
 ├── controllers/                                    # cenários públicos e regressões existentes
 ├── services/                                       # orquestração e compartilhamento
 ├── repositories/                                   # consulta/count/ordem existentes

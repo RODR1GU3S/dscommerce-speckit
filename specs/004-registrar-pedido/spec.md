@@ -160,7 +160,7 @@ Como visitante ou usuário, quero continuar consultando o catálogo, visualizand
 - A permissão de Admin comprar para si vem explicitamente da descrição de requisitos fornecida nesta solicitação. Cliente ou Admin autoriza o registro, sem exigir a combinação dos perfis nem conceder operações administrativas adicionais.
 - Contas, credenciais e produtos já existem. A preparação de dados para validação não implica entregar cadastro ou manutenção desses recursos.
 - O consumidor mantém o carrinho e envia seus itens. Esvaziá-lo após sucesso depende da futura interface, fora desta entrega.
-- **Situação atual do cadastro de produtos**: [Product](../../src/main/java/com/devsuperior/dscommerce/entities/Product.java) atualmente aceita preço zero. A regra aprovada nesta revisão exige preço estritamente positivo para registrar o pedido. O alinhamento do cadastro será tratado em etapa própria; Product, catálogo, detalhes e suas validações permanecem fora das alterações desta etapa. A rejeição de preço negativo no pedido é exigida mesmo que esse valor não satisfaça a validação atual de produtos.
+- **Situação atual do cadastro de produtos**: [Product](../../src/main/java/com/rodr1gu3s/ecommerce/entities/Product.java) atualmente aceita preço zero. A regra aprovada nesta revisão exige preço estritamente positivo para registrar o pedido. O alinhamento do cadastro será tratado em etapa própria; Product, catálogo, detalhes e suas validações permanecem fora das alterações desta etapa. A rejeição de preço negativo no pedido é exigida mesmo que esse valor não satisfaça a validação atual de produtos.
 
 ### Dúvidas materiais
 

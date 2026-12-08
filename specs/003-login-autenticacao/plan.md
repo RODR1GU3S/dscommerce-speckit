@@ -60,7 +60,7 @@ specs/003-login-autenticacao/
 ```text
 src/
 |- main/
-|  |- java/com/devsuperior/dscommerce/
+|  |- java/com/rodr1gu3s/ecommerce/
 |  |  |- config/                    # BCrypt, HS256 encoder/decoder, and permissive stateless HTTP security
 |  |  |- controllers/               # LoginController and existing ProductController
 |  |  |- controllers/handlers/      # Central error mapping
@@ -70,7 +70,7 @@ src/
 |  |  `- services/                  # Authentication/token service and existing catalog service
 |  `- resources/
 `- test/
-   |- java/com/devsuperior/dscommerce/
+   |- java/com/rodr1gu3s/ecommerce/
    |  |- controllers/
    |  |- fixtures/
    |  |- repositories/

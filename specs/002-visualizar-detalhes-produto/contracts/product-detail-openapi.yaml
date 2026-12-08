@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: DSCommerce Product Detail API
+  title: E-commerce — SDD Product Detail API
   version: 0.1.0
 paths:
   /products/{id}:

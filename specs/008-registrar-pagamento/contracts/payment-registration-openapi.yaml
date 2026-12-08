@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: DSCommerce Payment Registration - Feature 008
+  title: E-commerce — SDD Payment Registration - Feature 008
   version: 0.1.0
   description: >-
     Implemented and runtime-tested locally on Windows/Java 21/H2.

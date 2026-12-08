@@ -4,7 +4,7 @@
 
 ## UserAccount — mesma entidade/agregado
 
-Preservar [UserAccount](../../src/main/java/com/devsuperior/dscommerce/entities/UserAccount.java) e tabela tb_user_account. Não criar entidade Cliente ou nova identificação paralela. Não alterar equals/hashCode, PK, IDs atuais ou referências de pedidos.
+Preservar [UserAccount](../../src/main/java/com/rodr1gu3s/ecommerce/entities/UserAccount.java) e tabela tb_user_account. Não criar entidade Cliente ou nova identificação paralela. Não alterar equals/hashCode, PK, IDs atuais ou referências de pedidos.
 
 | Campo Java / coluna | Tipo/capacidade física planejada | Cadastro novo | Conta anterior |
 | --- | --- | --- | --- |

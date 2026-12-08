@@ -70,7 +70,7 @@ Não gerar tasks.md. [Pesquisa](research.md) registra decisões/racional/alterna
 Layout existente a estender na implementação futura, não arquivos criados neste checkpoint:
 
 ```text
-src/main/java/com/devsuperior/dscommerce/
+src/main/java/com/rodr1gu3s/ecommerce/
   config/                       # SecurityConfig, JwtConfig, leitor de pedido
   security/                     # converter, principal e adaptadores de erro
   controllers/                  # OrderController novo
@@ -83,7 +83,7 @@ src/main/java/com/devsuperior/dscommerce/
                                 # ProductRepository reutilizado
   services/                     # OrderService, AuthenticatedAccountService
   services/exceptions/          # InvalidOrderException e tradução de falhas
-src/test/java/com/devsuperior/dscommerce/
+src/test/java/com/rodr1gu3s/ecommerce/
   config/ controllers/ services/ repositories/ fixtures/
 src/test/resources/              # fixtures/perfis e banco isolado
 pom.xml                         # starter Resource Server gerenciado

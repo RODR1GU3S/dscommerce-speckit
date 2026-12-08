@@ -1,5 +1,7 @@
 # Quickstart — validação futura da Feature 010
 
+Para novas execuções, consulte o [mapa da renomeação técnica](../../docs/renomeacao-tecnica.md). O launcher efetivo do navegador real é `com.rodr1gu3s.ecommerce.config.ConsumerJourneySupportTest`. Os comandos que usam o pacote antigo nas seções de planejamento registram o desenho anterior da feature.
+
 **Estado deste documento**: procedimentos propostos, não executados. Nesta etapa só existem especificação/checklist e artefatos de planejamento. Scripts npm, configuração Playwright e launcher de teste citados abaixo ainda deverão ser implementados e revisados. Não executar agora nem interpretar comandos como resultado aprovado. Não há contagem fixa de testes da 010.
 
 ## 1. Pré-requisitos e identificação

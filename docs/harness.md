@@ -1,4 +1,6 @@
-# SDD e Harness Engineering no DSCommerce
+# SDD e Harness Engineering no E-commerce — SDD
+
+Consulte o [mapa da renomeação técnica](renomeacao-tecnica.md) para os identificadores usados em novas execuções e a leitura das evidências anteriores.
 
 Este projeto serve ao aprendizado de desenvolvimento de software e à construção de um portfólio. O processo deve permitir que outra pessoa entenda o problema, acompanhe as decisões e examine as evidências do resultado.
 

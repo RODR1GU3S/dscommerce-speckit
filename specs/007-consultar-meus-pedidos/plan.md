@@ -68,7 +68,7 @@ Não produzir tasks.md nesta fase.
 ### Source Code (repository root)
 
 ```text
-src/main/java/com/devsuperior/dscommerce/
+src/main/java/com/rodr1gu3s/ecommerce/
 ├── controllers/                    # novos OwnOrderQueryController e
 │                                   # OwnOrderPageArgumentResolver (entrada da lista)
 │   └── handlers/                   # novo OwnOrderQueryExceptionHandler
@@ -80,7 +80,7 @@ src/main/java/com/devsuperior/dscommerce/
 ├── config/SecurityConfig.java      # futura cadeia GET/HEAD
 ├── repositories/OrderRepository.java # novas consultas com titular
 └── entities/                       # preservadas
-src/test/java/com/devsuperior/dscommerce/
+src/test/java/com/rodr1gu3s/ecommerce/
 ├── controllers/                    # HTTP raiz e /api
 ├── services/                       # regras, erros e mapeamento
 ├── repositories/                   # paginação, count e fetch

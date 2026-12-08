@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: DSCommerce Own Order Queries - Feature 007
+  title: E-commerce — SDD Own Order Queries - Feature 007
   version: 0.1.0
   description: >-
     Planned additive read contract, not implemented or runtime-tested at this

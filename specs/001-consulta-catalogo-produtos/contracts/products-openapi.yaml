@@ -1,6 +1,6 @@
 ﻿openapi: 3.0.3
 info:
-  title: DSCommerce Product Catalog API
+  title: E-commerce — SDD Product Catalog API
   version: 0.1.0
 paths:
   /products:

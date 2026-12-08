@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: DSCommerce Order Registration API
+  title: E-commerce — SDD Order Registration API
   version: 0.1.0
   description: >-
     Planned contract. Register an order for the authenticated UserAccount.

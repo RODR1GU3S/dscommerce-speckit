@@ -4,7 +4,7 @@
 
 ## Estado atual observado
 
-[Order](../../src/main/java/com/devsuperior/dscommerce/entities/Order.java) usa tb_order(id,buyer_id,created_at,status), com WAITING_PAYMENT e coleção de itens ordenada por position. [OrderItem](../../src/main/java/com/devsuperior/dscommerce/entities/OrderItem.java) registra product_id, quantity, unit_price decimal19,2 e position. Quantidade/preço históricos geram subtotais e total; catálogo atual não participa. Não existe entidade/tabela Payment nem PAID no enum atual.
+[Order](../../src/main/java/com/rodr1gu3s/ecommerce/entities/Order.java) usa tb_order(id,buyer_id,created_at,status), com WAITING_PAYMENT e coleção de itens ordenada por position. [OrderItem](../../src/main/java/com/rodr1gu3s/ecommerce/entities/OrderItem.java) registra product_id, quantity, unit_price decimal19,2 e position. Quantidade/preço históricos geram subtotais e total; catálogo atual não participa. Não existe entidade/tabela Payment nem PAID no enum atual.
 
 ## Entidades e relações propostas
 
